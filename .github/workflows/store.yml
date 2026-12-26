@@ -30,6 +30,8 @@ jobs:
           Add-AppxPackage dist/thu.appx
           $p = Get-AppxPackage -Name $id.identityName
           Write-Output "Installed $($p.PackageFullName)"
+          $m = Get-AppxPackageManifest $p
+          Write-Output "MANIFEST $($m.Package.Identity.Name) | $($m.Package.Identity.Publisher) | $($m.Package.Properties.PublisherDisplayName) | $($m.Package.Identity.Version)"
           Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!MotBuoi"
           Start-Sleep 15
           $w = Get-Process MotBuoi -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0
