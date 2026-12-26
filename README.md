@@ -14,6 +14,6 @@ App tự tìm và tải bản mới. Khi có, bấm **Khởi động lại** tro
 
 1. Sửa giao diện trong `nguon/src/`, rồi trong thư mục `nguon` chạy `npm install` và `python3 build.py` để tạo lại `ui/`. Viết lại `GHI-CHU-PHIEN-BAN.md`.
 2. Tăng `version` trong `package.json`, ví dụ `1.0.1`.
-3. Đẩy code kèm tag cùng số, ví dụ `v1.0.1`. GitHub tự đóng gói, chạy thử và phát hành.
+3. Đẩy code lên `main`, vào [trang tạo bản phát hành](https://github.com/ToanAnhTung/mot-buoi/releases/new), nhập tag cùng số (ví dụ `v1.0.1`) rồi bấm **Publish release**. Khoảng 5 phút sau, GitHub đóng gói, chạy thử xong và tự gắn file tải.
 
 Dữ liệu người dùng nằm ở `%APPDATA%\mot-buoi`. Không đổi đường dẫn này và địa chỉ `app://mot-buoi` trong `main.js`.

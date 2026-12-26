@@ -33,4 +33,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-          gh release create "$GITHUB_REF_NAME" dist/Mot-Buoi-Setup.exe dist/Mot-Buoi-Setup.exe.blockmap dist/latest.yml --title "Một buổi $GITHUB_REF_NAME" --notes-file GHI-CHU-PHIEN-BAN.md
+          T="$GITHUB_REF_NAME"
+          gh release view "$T" >/dev/null 2>&1 || gh release create "$T" --title "Một buổi $T" --notes ""
+          gh release upload "$T" dist/Mot-Buoi-Setup.exe dist/Mot-Buoi-Setup.exe.blockmap dist/latest.yml --clobber
+          gh release edit "$T" --title "Một buổi $T" --notes-file GHI-CHU-PHIEN-BAN.md
