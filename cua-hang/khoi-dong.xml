@@ -1,0 +1,3 @@
+<desktop:Extension Category="windows.startupTask" Executable="app\MotBuoi.exe" EntryPoint="Windows.FullTrustApplication">
+  <desktop:StartupTask TaskId="MotBuoiStartup" Enabled="false" DisplayName="Một buổi" />
+</desktop:Extension>

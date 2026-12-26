@@ -1,0 +1,55 @@
+name: Gói Microsoft Store
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cua-hang/*.js*', 'cua-hang/*.xml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: npm run store
+      - name: Cài và mở thử gói
+        shell: pwsh
+        run: |
+          $id = Get-Content cua-hang/ma-dinh-danh.json -Raw -Encoding utf8 | ConvertFrom-Json
+          Copy-Item dist/Mot-Buoi-Store.appx dist/thu.appx
+          $c = New-SelfSignedCertificate -Type Custom -Subject $id.publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
+          Export-Certificate -Cert $c -FilePath thu.cer | Out-Null
+          Import-Certificate -FilePath thu.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10*\x64\signtool.exe' | Select-Object -Last 1
+          & $tool.FullName sign /fd SHA256 /sha1 $c.Thumbprint dist/thu.appx
+          if ($LASTEXITCODE) { throw 'Ký thử thất bại' }
+          Add-AppxPackage dist/thu.appx
+          $p = Get-AppxPackage -Name $id.identityName
+          Write-Output "Installed $($p.PackageFullName)"
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!MotBuoi"
+          Start-Sleep 15
+          $w = Get-Process MotBuoi -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0
+          if (-not $w) { throw 'App không mở được cửa sổ' }
+          Write-Output "WINDOW OK: $($w.Path)"
+          Get-Process MotBuoi | Stop-Process -Force
+      - name: Bộ kiểm tra chứng nhận của Windows
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $k = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $k)) { Write-Output 'WACK: not available'; exit 0 }
+          & $k reset | Out-Null
+          & $k test -appxpackagepath "$PWD\dist\thu.appx" -reportoutputpath "$PWD\wack.xml" | Select-Object -Last 5
+          if (Test-Path wack.xml) { [xml]$r = Get-Content wack.xml; Write-Output "WACK: $($r.REPORT.OVERALL_RESULT)"; $r.SelectNodes('//TEST') | ForEach-Object { "WACK $($_.RESULT.InnerText) | $($_.NAME) | optional=$($_.OPTIONAL)"; $_.SelectNodes('.//MESSAGE') | Select-Object -First 3 | ForEach-Object { "WACKMSG $($_.TEXT)" } } }
+      - name: Kiểm tra đã điền mã định danh
+        id: ma
+        shell: bash
+        run: grep -q 'CHUA' cua-hang/ma-dinh-danh.json && echo "san=false" >> "$GITHUB_OUTPUT" || echo "san=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.ma.outputs.san == 'true'
+        with: {name: Mot-Buoi-Store, path: dist/Mot-Buoi-Store.appx}

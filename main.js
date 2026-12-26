@@ -1,9 +1,10 @@
-const{app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,protocol,net,globalShortcut,session,screen}=require('electron');
+const{app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,protocol,net,globalShortcut,session,screen,shell}=require('electron');
 const path=require('path'),{pathToFileURL}=require('url');
 // Hai dòng này quyết định chỗ lưu dữ liệu. KHÔNG đổi ở các bản sau, nếu đổi người dùng sẽ mất dữ liệu.
 app.setPath('userData',process.env.MOTBUOI_DATA||path.join(app.getPath('appData'),'mot-buoi'));
 const ORIGIN='app://mot-buoi';
-app.setAppUserModelId('vn.motbuoi.app');
+const STORE=!!process.windowsStore; // bản cài từ Microsoft Store: Windows lo cập nhật và khởi động cùng máy
+if(!STORE)app.setAppUserModelId('vn.motbuoi.app');
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 
 const UI=path.join(__dirname,'ui'),icon=path.join(__dirname,'build','icon.png');
@@ -40,11 +41,11 @@ function boot(){
   updates();
 }
 function menu(){
-  const run=st.status==='run',login=app.getLoginItemSettings({args:['--hidden']}).openAtLogin;
+  const run=st.status==='run',login=!STORE&&app.getLoginItemSettings({args:['--hidden']}).openAtLogin;
   tray.setContextMenu(Menu.buildFromTemplate([
     {label:'Mở Một buổi',click:show},{label:run?'Tạm dừng':st.status==='pause'?'Tiếp tục':'Bắt đầu',accelerator:'Control+Alt+P',registerAccelerator:false,click:()=>cmd('toggle')},
     {label:'Cửa sổ nhỏ',type:'checkbox',checked:!!mini&&!mini.isDestroyed(),click:toggleMini},{type:'separator'},
-    {label:'Mở cùng Windows',type:'checkbox',checked:login,enabled:app.isPackaged,click:i=>app.setLoginItemSettings({openAtLogin:i.checked,args:['--hidden']})},
+    STORE?{label:'Mở cùng Windows…',click:()=>shell.openExternal('ms-settings:startupapps')}:{label:'Mở cùng Windows',type:'checkbox',checked:login,enabled:app.isPackaged,click:i=>app.setLoginItemSettings({openAtLogin:i.checked,args:['--hidden']})},
     {label:`Phiên bản ${app.getVersion()}`,enabled:false},{label:'Thoát',click:()=>{quitting=true;app.quit()}}]));
 }
 function toggleMini(){
@@ -66,7 +67,7 @@ ipcMain.on('state',(e,s)=>{
 // Tự cập nhật từ GitHub Releases
 let up;
 function updates(){
-  if(!app.isPackaged||process.env.MOTBUOI_TEST)return;up=require('electron-updater').autoUpdater;
+  if(STORE||!app.isPackaged||process.env.MOTBUOI_TEST)return;up=require('electron-updater').autoUpdater;
   up.on('update-downloaded',i=>cmd('update',i.version));up.on('error',e=>console.error('update',e?.message));
   const go=()=>up.checkForUpdates().catch(()=>{});setTimeout(go,5000);setInterval(go,4*36e5);
 }

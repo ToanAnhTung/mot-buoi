@@ -1,7 +1,7 @@
 {
   "name": "mot-buoi",
   "productName": "Một buổi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Góc tập trung: đồng hồ, nhiệm vụ, âm thanh và khung cảnh",
   "author": "ToanAnhTung",
   "license": "UNLICENSED",
@@ -14,7 +14,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
-    "test": "node test/smoke.js"
+    "test": "node test/smoke.js",
+    "store": "electron-builder --win appx --config cua-hang/dong-goi.js --publish never"
   },
   "build": {
     "appId": "vn.motbuoi.app",
