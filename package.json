@@ -1,0 +1,65 @@
+{
+  "name": "mot-buoi",
+  "productName": "Một buổi",
+  "version": "1.0.0",
+  "description": "Góc tập trung: đồng hồ, nhiệm vụ, âm thanh và khung cảnh",
+  "author": "ToanAnhTung",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ToanAnhTung/mot-buoi.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "test": "node test/smoke.js"
+  },
+  "build": {
+    "appId": "vn.motbuoi.app",
+    "executableName": "MotBuoi",
+    "files": [
+      "main.js",
+      "preload.js",
+      "ui/**",
+      "build/icon.png"
+    ],
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Mot-Buoi-Setup.${ext}",
+      "shortcutName": "Một buổi",
+      "createDesktopShortcut": "always",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ToanAnhTung",
+      "repo": "mot-buoi"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}

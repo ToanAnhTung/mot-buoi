@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Một buổi – Góc tập trung</title>
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="photo"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="top chrome">
+  <div class="where"><strong id="clock">00:00</strong><span id="today"></span></div>
+  <div class="tools" id="tools"></div>
+</header>
+
+<main id="stage">
+  <button id="current" class="current"></button>
+  <div id="time" class="time" role="timer" title="Kéo lên xuống hoặc cuộn để đổi số phút, bấm để gõ"></div>
+  <form id="editTime" class="edit-time" hidden>
+    <input id="editMin" type="number" min="1" max="600" inputmode="numeric" aria-label="Số phút">
+    <span>phút</span><button class="btn">Đặt giờ</button>
+    <div id="quick" class="chips"></div>
+  </form>
+  <div class="controls chrome">
+    <div class="modes" id="modes" role="group" aria-label="Chế độ"></div>
+    <div class="actions">
+      <button class="btn ghost" id="reset"></button>
+      <button class="start" id="start"></button>
+      <button class="btn ghost" id="finish"></button>
+    </div>
+    <p class="under" id="under"></p>
+  </div>
+</main>
+
+<div id="panels"></div>
+<nav class="dock chrome" id="dock" aria-label="Công cụ"></nav>
+<div id="toasts" aria-live="polite"></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+const{contextBridge,ipcRenderer:r}=require('electron');
+contextBridge.exposeInMainWorld('desktop',{
+  state:s=>r.send('state',s),
+  cmd:m=>r.send('cmd',m),
+  mini:()=>r.send('mini'),
+  restart:()=>r.send('restart'),
+  onCmd:f=>r.on('cmd',(_,m,a)=>f(m,a)),
+  onState:f=>r.on('state',(_,s)=>f(s))
+});
