@@ -186,6 +186,8 @@ kbd{font:600 13px "Be Vietnam Pro";background:var(--raise);padding:4px 9px;borde
 .toast{background:var(--paper);color:var(--ink);font-weight:600;font-size:14px;padding:11px 16px;border-radius:10px;display:flex;gap:16px;max-width:min(460px,90vw);}
 .toast button{text-decoration:underline;font-weight:600;white-space:nowrap}
 
+/* Chờ dữ liệu xong mới hiện, tránh nháy trước khi trượt lên */
+.boot>*{opacity:0}
 /* Phản hồi thao tác */
 .btn,.chip,.icon,.tool,.pick,.dock button,.step,.snd>button,.sc canvas,.check,.field,.tt,.current{transition:background-color .15s,color .15s,border-color .15s,transform .12s,outline-color .15s}
 .btn:active,.chip:active,.pick:active,.dock button:active,.step:active{transform:scale(.96)}
@@ -264,7 +266,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 
 </style>
 </head>
-<body>
+<body class="boot">
 <div id="photo"></div>
 <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -1137,7 +1139,7 @@ let deskKey='';
 function desk(){if(!DESK)return;const t=T(),k=S.tasks.find(x=>x.id===S.current),c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const o={txt:lastTxt,mode:MODES[t.mode],status:t.status,up:t.mode==='up',p:Math.round(prog()*200)/200,task:k?k.title:'',btn:$('#start').textContent,ink:c('--ink'),paper:c('--paper'),sun:c('--sun')},key=JSON.stringify(o);
   if(key!==deskKey){deskKey=key;DESK.state(o)}}
-if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
+if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
 addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
 
 (async()=>{
@@ -1153,6 +1155,7 @@ addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
   await loadTracks();
   const o=Object.keys(S.open).filter(k=>NAMES[k]);S.open={};theme();dock();for(const k of small()?[]:o)openP(k);
   ui();tick();sp=prog();setInterval(tick,250);(function loop(){frame();requestAnimationFrame(loop)})();wake();
+  await enter();
   if(!S.intro)intro();else weekHello();
 })();
 /* ---------- Bản 1.2: chào người mới, kết thúc phiên, tổng kết tuần, đếm ngược ---------- */
@@ -1166,6 +1169,16 @@ const thumb=(id,p,w=320,hh=200)=>{const c=h('canvas',{width:w,height:hh});paint(
 const dayStart=d=>{d=new Date(d);d.setHours(0,0,0,0);return d};
 const secOn=d=>S.sessions.reduce((a,s)=>a+(dkey(s.end)===dkey(d)?s.sec:0),0);
 function streak(){const has=new Set(S.sessions.map(s=>dkey(s.end)));let n=0;for(let i=has.has(dkey())?0:1;has.has(dkey(plus(-i)));i++)n++;return n}
+
+/* Mở app: cảnh hiện dần, các phần trượt nhẹ lên lần lượt. Dùng "translate" để không đè lên transform sẵn có */
+async function enter(){
+  const first=document.body.classList.contains('boot');
+  if(first)await new Promise(r=>{const t=setTimeout(r,300);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()}))});
+  document.body.classList.remove('boot');if(calm.matches)return;
+  if(first)for(const e of[cv,$('#photo')])anim(e,[{opacity:0},{}],700,{easing:'ease-out'});
+  const E=[['.where',0],['#tools',40],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
+  await Promise.all(E.map(([e,d])=>{e.getAnimations().forEach(a=>a.id==='enter'&&a.cancel());const a=anim(e,[{opacity:0,translate:'0 30px'},{translate:'0 0'}],620,{delay:d,fill:'backwards',easing:'cubic-bezier(.16,.84,.3,1)'});a.id='enter';return a.finished.catch(()=>{})}));
+}
 
 /* 1. Chào người dùng mới */
 function intro(){

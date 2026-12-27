@@ -11,7 +11,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,se
 const UI=path.join(__dirname,'ui'),icon=path.join(__dirname,'build','icon.png');
 let win,mini,tray,st={status:'idle',txt:'',mode:'',p:0},quitting=false,told=false,trayKey='';
 const cmd=(m,a)=>win&&!win.isDestroyed()&&win.webContents.send('cmd',m,a);
-const show=()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus()};
+const show=()=>{if(!win||win.isDestroyed())return;const hid=!win.isVisible();if(win.isMinimized())win.restore();win.show();win.focus();if(hid)cmd('enter')};
 const prefs={preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,backgroundThrottling:false};
 
 if(!app.requestSingleInstanceLock())app.quit();

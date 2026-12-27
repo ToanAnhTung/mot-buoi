@@ -414,7 +414,7 @@ let deskKey='';
 function desk(){if(!DESK)return;const t=T(),k=S.tasks.find(x=>x.id===S.current),c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const o={txt:lastTxt,mode:MODES[t.mode],status:t.status,up:t.mode==='up',p:Math.round(prog()*200)/200,task:k?k.title:'',btn:$('#start').textContent,ink:c('--ink'),paper:c('--paper'),sun:c('--sun')},key=JSON.stringify(o);
   if(key!==deskKey){deskKey=key;DESK.state(o)}}
-if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
+if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
 addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
 
 (async()=>{
@@ -430,5 +430,6 @@ addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
   await loadTracks();
   const o=Object.keys(S.open).filter(k=>NAMES[k]);S.open={};theme();dock();for(const k of small()?[]:o)openP(k);
   ui();tick();sp=prog();setInterval(tick,250);(function loop(){frame();requestAnimationFrame(loop)})();wake();
+  await enter();
   if(!S.intro)intro();else weekHello();
 })();

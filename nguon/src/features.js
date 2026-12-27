@@ -10,6 +10,16 @@ const dayStart=d=>{d=new Date(d);d.setHours(0,0,0,0);return d};
 const secOn=d=>S.sessions.reduce((a,s)=>a+(dkey(s.end)===dkey(d)?s.sec:0),0);
 function streak(){const has=new Set(S.sessions.map(s=>dkey(s.end)));let n=0;for(let i=has.has(dkey())?0:1;has.has(dkey(plus(-i)));i++)n++;return n}
 
+/* Mở app: cảnh hiện dần, các phần trượt nhẹ lên lần lượt. Dùng "translate" để không đè lên transform sẵn có */
+async function enter(){
+  const first=document.body.classList.contains('boot');
+  if(first)await new Promise(r=>{const t=setTimeout(r,300);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()}))});
+  document.body.classList.remove('boot');if(calm.matches)return;
+  if(first)for(const e of[cv,$('#photo')])anim(e,[{opacity:0},{}],700,{easing:'ease-out'});
+  const E=[['.where',0],['#tools',40],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
+  await Promise.all(E.map(([e,d])=>{e.getAnimations().forEach(a=>a.id==='enter'&&a.cancel());const a=anim(e,[{opacity:0,translate:'0 30px'},{translate:'0 0'}],620,{delay:d,fill:'backwards',easing:'cubic-bezier(.16,.84,.3,1)'});a.id='enter';return a.finished.catch(()=>{})}));
+}
+
 /* 1. Chào người dùng mới */
 function intro(){
   let step=0,task='',min=S.set.focus;const box=h('div',{class:'hello'});

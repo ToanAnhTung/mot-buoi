@@ -2,7 +2,7 @@
 const{_electron}=require('playwright-core'),os=require('os'),fs=require('fs'),path=require('path'),assert=require('assert');
 (async()=>{
   const data=fs.mkdtempSync(path.join(os.tmpdir(),'mb-')),env={...process.env,MOTBUOI_DATA:data,MOTBUOI_TEST:'1'},exe=process.argv[2];
-  const open=async()=>{const a=await _electron.launch({executablePath:exe,env}),w=await a.firstWindow();await w.waitForSelector('#start');await w.waitForTimeout(1500);return[a,w]};
+  const open=async()=>{const a=await _electron.launch({executablePath:exe,env}),w=await a.firstWindow();await w.waitForSelector('#start');await w.waitForTimeout(2600);return[a,w]};
   let[a,w]=await open();const errs=[];w.on('pageerror',e=>errs.push(String(e)));
   assert.ok(await w.isVisible('dialog.intro'));await w.screenshot({path:'intro.png'});await w.click('dialog >> text=Bỏ qua');await w.waitForTimeout(500);assert.equal(await w.evaluate(()=>S.intro),true);
   await w.fill('#q','Ôn thi #hoctap ~2');await w.press('#q','Enter');

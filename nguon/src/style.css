@@ -171,6 +171,8 @@ kbd{font:600 13px "Be Vietnam Pro";background:var(--raise);padding:4px 9px;borde
 .toast{background:var(--paper);color:var(--ink);font-weight:600;font-size:14px;padding:11px 16px;border-radius:10px;display:flex;gap:16px;max-width:min(460px,90vw);}
 .toast button{text-decoration:underline;font-weight:600;white-space:nowrap}
 
+/* Chờ dữ liệu xong mới hiện, tránh nháy trước khi trượt lên */
+.boot>*{opacity:0}
 /* Phản hồi thao tác */
 .btn,.chip,.icon,.tool,.pick,.dock button,.step,.snd>button,.sc canvas,.check,.field,.tt,.current{transition:background-color .15s,color .15s,border-color .15s,transform .12s,outline-color .15s}
 .btn:active,.chip:active,.pick:active,.dock button:active,.step:active{transform:scale(.96)}
