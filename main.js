@@ -3,6 +3,7 @@ const path=require('path'),{pathToFileURL}=require('url');
 // Hai dòng này quyết định chỗ lưu dữ liệu. KHÔNG đổi ở các bản sau, nếu đổi người dùng sẽ mất dữ liệu.
 app.setPath('userData',process.env.MOTBUOI_DATA||path.join(app.getPath('appData'),'mot-buoi'));
 const ORIGIN='app://mot-buoi';
+app.commandLine.appendSwitch('lang','vi'); // ô chọn ngày hiện theo kiểu ngày/tháng/năm
 const STORE=!!process.windowsStore; // bản cài từ Microsoft Store: Windows lo cập nhật và khởi động cùng máy
 if(!STORE)app.setAppUserModelId('vn.motbuoi.app');
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
@@ -25,7 +26,7 @@ else{
 function boot(){
   protocol.handle('app',q=>{const u=new URL(q.url),f=path.normalize(path.join(UI,decodeURIComponent(u.pathname)));
     if(u.host!=='mot-buoi'||!f.startsWith(UI+path.sep))return new Response('',{status:404});return net.fetch(pathToFileURL(f).toString())});
-  const okay=['notifications','fullscreen'];
+  const okay=['notifications','fullscreen','clipboard-sanitized-write'];
   session.defaultSession.setPermissionRequestHandler((_,p,cb)=>cb(okay.includes(p)));
   session.defaultSession.setPermissionCheckHandler((_,p)=>okay.includes(p));
   Menu.setApplicationMenu(null);
@@ -51,7 +52,7 @@ function menu(){
 function toggleMini(){
   if(mini&&!mini.isDestroyed()){mini.close();return}
   const a=screen.getPrimaryDisplay().workArea;
-  mini=new BrowserWindow({width:250,height:160,x:a.x+a.width-270,y:a.y+a.height-180,frame:false,resizable:false,maximizable:false,fullscreenable:false,alwaysOnTop:true,skipTaskbar:true,show:false,backgroundColor:'#0e2a35',icon,webPreferences:prefs});
+  mini=new BrowserWindow({width:270,height:178,x:a.x+a.width-290,y:a.y+a.height-198,frame:false,resizable:false,maximizable:false,fullscreenable:false,alwaysOnTop:true,skipTaskbar:true,show:false,backgroundColor:'#0e2a35',icon,webPreferences:prefs});
   mini.setAlwaysOnTop(true,'screen-saver');
   mini.webContents.on('did-finish-load',()=>{mini.webContents.send('state',st);mini.show()});
   mini.on('closed',()=>{mini=null;if(!quitting)menu()});mini.loadURL(ORIGIN+'/mini.html');menu();

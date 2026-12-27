@@ -7,7 +7,7 @@ V='U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+030
 L='U+0000-00FF,U+2000-206F,U+2212'
 css='\n'.join(face(f,p,s,w,u) for f,p,ws in(('Phudu','phudu',(500,600)),('Be Vietnam Pro','be-vietnam-pro',(400,600))) for w in ws for s,u in(('latin',L),('vietnamese',V)))
 r=lambda n:open('src/'+n).read()
-h=r('index.html').replace('/*FONTS*/',css).replace('/*CSS*/',r('style.css')).replace('/*JS*/',r('scenes.js')+r('scenes2.js')+r('audio.js')+r('app.js'))
+h=r('index.html').replace('/*FONTS*/',css).replace('/*CSS*/',r('style.css')).replace('/*JS*/',r('scenes.js')+r('scenes2.js')+r('audio.js')+r('app.js')+r('features.js'))
 open('mot-buoi.html','w').write(h);print(len(h)//1024,'KB')
 
 import os
