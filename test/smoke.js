@@ -17,6 +17,7 @@ const{_electron}=require('playwright-core'),os=require('os'),fs=require('fs'),pa
   const vis=await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().filter(x=>x.getBounds().width>400).map(x=>x.isVisible()));console.log('close-to-tray',vis);assert.deepEqual(vis,[false]);
   await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.getBounds().width>400).show());
   await w.click('#dock [data-p=sound]');await w.click('text=Cắm trại');await w.waitForTimeout(2500);assert.ok(await w.evaluate(()=>!!bus.fire.src));
+  const n=await w.evaluate(async()=>{const o=S.scene;for(const s in SCENES){S.scene=s;theme();await new Promise(r=>setTimeout(r,120))}S.scene=o;theme();return Object.keys(SCENES).length});console.log('scenes',n);
   await w.screenshot({path:'app.png'});await w.evaluate(()=>saveNow());await w.waitForTimeout(1500);
   await a.evaluate(({app})=>app.quit()).catch(()=>{});await new Promise(r=>setTimeout(r,2500));
   [a,w]=await open();assert.equal(await w.evaluate(()=>S.tasks[0].title),'Ôn thi');console.log('data kept, origin',await w.evaluate(()=>location.origin));

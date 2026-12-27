@@ -33,7 +33,8 @@ function geo(id,w,h){
   const s=SCENES[id],H=h*s.hz,L=[],r=rng(id.length*97+7),g={L,H},u=Math.min(w,h*1.8)/1400;
   g.u=u;
   const pine=(p,x,y,s)=>{for(let k=0;k<4;k++){const ty=y-s*(.95-k*.22),bw=s*(.1+k*.065);p.moveTo(x,ty-s*.12);p.lineTo(x+bw,ty+s*.23);p.lineTo(x-bw,ty+s*.23);p.closePath()}};
-  if(id==='halong'){
+  const X=EXTRA[id];if(X)X.build({g,w,h,H,r,u});
+  else if(id==='halong'){
     [[.16,.45,11],[.23,.72,7]].forEach(([ht,f,n],li)=>{
       const T=[];for(let i=0;i<n;i++)T.push({x:(i+.15+r()*.7)/n*w,W:h*(.05+r()*.07)*(li?1.15:1),H:h*ht*(.35+r()*.65),k:r()*2,a:(r()-.5)*.45});
       // chừa khoảng giữa thoáng hơn
@@ -84,7 +85,7 @@ function geo(id,w,h){
   }
   g.stars=Array.from({length:130},()=>[r(),r()*r(),.5+r()*1.1,r()*6]);
   g.clouds=Array.from({length:6},()=>[r(),.12+r()*.62,.10+r()*.2,.4+r()*.8]);
-  if(geoCache.size>16)geoCache.delete(geoCache.keys().next().value);
+  if(geoCache.size>40)geoCache.delete(geoCache.keys().next().value);
   geoCache.set(key,g);return g;
 }
 function light(id,p){const k=SCENES[id].keys,t=Math.min(1,Math.max(0,p))*2,i=Math.min(1,t|0),f=t-i,o={};for(const n in k[0])o[n]=mix(k[i][n],k[i+1][n],f);return o}
@@ -112,13 +113,15 @@ function paint(c,w,h,id,p,t,ticks){
     const above=Math.max(0,Math.min(1,(H-by)/(h*.1)+.4));
     for(let i=0;i<26;i++){const d=i/26,y=H+3+Math.pow(d,1.5)*(h-H),ww=(R*.9+d*R*2.4)*(.5+.5*Math.abs(Math.sin(i*2.1+t*.7)));c.fillStyle=css(k.body,.5*above*(1-d));c.fillRect(bx-ww+Math.sin(i*1.7+t*.9)*8*u,y,ww*2,(1.4+d*3)*u)}
     for(let i=0;i<34;i++){const d=(i*.618)%1,y=H+4+d*d*(h-H),x=((i*.377+t*.004*(1+d))%1.1-.05)*w;c.fillStyle=css(k.body,.10);c.fillRect(x,y,(30+90*d)*u,(1+1.6*d)*u)}};
-  if(id==='halong'||id==='bien')water();
+  const X=EXTRA[id],V={c,w,h,H,u,k,t,g,lay};if(X?.back)X.back(V);
+  if(id==='halong'||id==='bien'||X?.water)water();
   g.L.forEach((l,i)=>{
-    c.fillStyle=lay(l.f);c.fill(l.p);
+    c.fillStyle=lay(l.f);if(l.p.__clip){c.save();c.beginPath();c.rect(0,0,w,l.p.__clip);c.clip();c.fill(l.p);c.restore()}else c.fill(l.p);
     if(l.snow){c.save();c.clip(l.p);const q=c.createLinearGradient(0,H-h*.3,0,H-h*.02);q.addColorStop(0,css([255,255,255],.75));q.addColorStop(1,css([255,255,255],0));c.fillStyle=q;c.fillRect(0,0,w,H);c.restore()}
     else if(id==='tuyet'&&i===1){const q=c.createLinearGradient(0,H-h*.05,0,H+h*.12);q.addColorStop(0,css(k.bot,0));q.addColorStop(1,css(k.bot,.35));c.fillStyle=q;c.fillRect(0,H-h*.05,w,h*.17)}
     if(g.win){for(const[li,x,y,a,b,hue,tw]of g.win)if(li===i){if(tw<.05&&Math.sin(t*.2+hue*60)>0)continue;c.fillStyle=css(hue<.7?[255,206,130]:hue<.88?[190,220,255]:[255,150,140],[.45,.75,.85][li]);c.fillRect(x,y,a,b)}}
   });
+  if(X){X.draw(V);X.front?.(V);return}
   if(id==='halong'){ // bóng núi dưới nước và thuyền buồm
     c.save();c.beginPath();c.rect(0,H,w,h-H);c.clip();c.translate(0,H*1.5);c.scale(1,-.5);c.globalAlpha=.3;c.fillStyle=lay(.8);c.fill(g.L[1].p);c.restore();
     const x=w*(.30+.02*Math.sin(t*.03)),y=H+h*.05+Math.sin(t*.8)*1.5*u,b=h*.05;c.fillStyle=css(mix(k.land,[0,0,0],.25));

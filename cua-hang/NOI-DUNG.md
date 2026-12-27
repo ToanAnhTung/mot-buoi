@@ -19,7 +19,7 @@ Một buổi là góc tập trung trên máy tính của bạn. Chọn một vi�
 
 Nhiệm vụ: chia danh sách, đặt hạn, ưu tiên, bước nhỏ và số phiên dự kiến. Kéo thả để sắp xếp.
 
-Khung cảnh: Vịnh Hạ Long, ruộng bậc thang, Sài Gòn mưa đêm, rừng thông tuyết, biển đêm, đồng quê đom đóm, hoặc ảnh của bạn. Ánh sáng đổi dần theo thời gian của phiên.
+Khung cảnh: Vịnh Hạ Long, ruộng bậc thang, Sài Gòn mưa đêm, rừng thông tuyết, biển đêm, đồng quê đom đóm, Hồ Gươm, Hội An, đầm sen, hoa đào, đồi cát Mũi Né, rạn san hô, cực quang, không gian, hoặc ảnh của bạn. Ánh sáng đổi dần theo thời gian của phiên.
 
 Âm thanh: trộn mưa, sóng, gió, lửa trại, dế, tàu hỏa, quạt máy cùng nhạc nền, hoặc phát nhạc có sẵn trong máy.
 
@@ -29,12 +29,12 @@ Cửa sổ nhỏ luôn nổi trên các ứng dụng khác. Dùng được khi k
 
 **Short description:** Đồng hồ tập trung, nhiệm vụ và âm thanh nền trong những khung cảnh Việt Nam chuyển động.
 
-**What's new:** Bản đầu tiên trên Microsoft Store.
+**What's new:** Thêm 8 khung cảnh mới.
 
 **Product features** (mỗi dòng một ô)
 - Đồng hồ tập trung và nghỉ, tự chuyển phiên
 - Nhiệm vụ có hạn, ưu tiên và bước nhỏ
-- 6 khung cảnh chuyển động theo tiến độ
+- 14 khung cảnh chuyển động theo tiến độ
 - 9 tiếng môi trường trộn được với nhau
 - Cửa sổ nhỏ luôn nổi
 - Thống kê ngày, tuần và chuỗi ngày
