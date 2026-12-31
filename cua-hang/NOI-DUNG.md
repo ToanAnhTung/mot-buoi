@@ -21,7 +21,7 @@ Nhiệm vụ: chia danh sách, đặt hạn, ưu tiên, bước nhỏ và số p
 
 Khung cảnh: Vịnh Hạ Long, ruộng bậc thang, Sài Gòn mưa đêm, rừng thông tuyết, biển đêm, đồng quê đom đóm, Hồ Gươm, Hội An, đầm sen, hoa đào, đồi cát Mũi Né, rạn san hô, cực quang, không gian, hoặc ảnh của bạn. Ánh sáng đổi dần theo thời gian của phiên.
 
-Duet: rủ một người bạn vào phòng bằng mã mời. Hai máy chạy chung một đồng hồ, bạn là mặt trời, người kia là mặt trăng, gặp nhau khi hết phiên. Thấy bạn mình đang tập trung hay đang nghỉ, và gửi biểu tượng cổ vũ trong giờ nghỉ.
+Duet: rủ một người bạn vào phòng bằng mã mời. Hai máy chạy chung một đồng hồ, người mở phòng là mặt trời, người vào sau là mặt trăng, gặp nhau khi hết phiên. Thấy bạn mình đang tập trung hay đang nghỉ, và gửi biểu tượng cổ vũ trong giờ nghỉ.
 
 Tổng kết tuần thành một tấm ảnh để lưu hoặc khoe bạn bè. Đếm ngược tới ngày thi hoặc hạn nộp.
 
@@ -33,7 +33,7 @@ Cửa sổ nhỏ luôn nổi trên các ứng dụng khác. Không cần tài kh
 
 **Short description:** Đồng hồ tập trung, nhiệm vụ và âm thanh nền trong những khung cảnh Việt Nam chuyển động.
 
-**What's new:** 
+**What's new:**
 
 - Chế độ Duet: tập trung cùng một người bạn ở máy khác, chung một đồng hồ. Mở phòng, gửi mã mời là xong.
 - 8 khung cảnh mới: Hồ Gươm, Hội An, đầm sen, hoa đào, đồi cát Mũi Né, rạn san hô, cực quang, trạm không gian.
