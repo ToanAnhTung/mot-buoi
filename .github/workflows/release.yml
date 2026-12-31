@@ -1,13 +1,109 @@
 name: Đóng gói Windows và Mac
-on: workflow_dispatch
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  do:
-    runs-on: macos-15-intel
-    timeout-minutes: 15
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: npm run dist
+      - name: Chạy thử app đã đóng gói
+        run: npm test -- dist/win-unpacked/MotBuoi.exe
+      - name: Cài thử bằng file cài đặt
+        shell: pwsh
+        run: |
+          Start-Process dist/Mot-Buoi-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter MotBuoi.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Không thấy app sau khi cài' }
+          Write-Output "Installed: $($exe.FullName)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: anh-chup, path: '*.png', if-no-files-found: ignore}
+      - name: Bản cài để thử
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with: {name: Mot-Buoi-Setup, path: dist/Mot-Buoi-Setup.exe}
+      - name: Phát hành
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          T="$GITHUB_REF_NAME"
+          gh release view "$T" >/dev/null 2>&1 || gh release create "$T" --title "Một buổi $T" --notes ""
+          gh release upload "$T" dist/Mot-Buoi-Setup.exe dist/Mot-Buoi-Setup.exe.blockmap dist/latest.yml --clobber
+          gh release edit "$T" --title "Một buổi $T" --notes-file GHI-CHU-PHIEN-BAN.md
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: npm ci
       - run: npm run dist:mac
-      - run: bash test/do.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: Mot-Buoi-Mac, path: dist/Mot-Buoi-Mac.dmg, if-no-files-found: error}
+  thu-mac:
+    name: Thử bản Mac (${{ matrix.chip }})
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chip: Apple, may: macos-latest}
+          - {chip: Intel, may: macos-15-intel}
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: {name: Mot-Buoi-Mac, path: tai}
+      - name: Cài từ file dmg như người dùng
+        run: |
+          hdiutil attach tai/Mot-Buoi-Mac.dmg -nobrowse -mountpoint /tmp/dia
+          ls -la /tmp/dia
+          mkdir dist-dmg && cp -R /tmp/dia/*.app dist-dmg/ && cp -R /tmp/dia/*.app /Applications/
+          hdiutil detach /tmp/dia
+          A="/Applications/$(cd dist-dmg && ls -d *.app)"
+          codesign --verify --deep --strict --verbose=2 "$A"
+          lipo -archs "$A/Contents/MacOS/"*
+          echo "EXE=$(ls "$A/Contents/MacOS/"*)" >> "$GITHUB_ENV"
+          ls "$A/Contents/MacOS"; plutil -p "$A/Contents/Info.plist" | grep -E 'Minimum|Bundle(Identifier|Name|Executable|Short)'
+      - run: npm test -- "$EXE"
+      - name: Nhật ký khi app bị sập
+        if: failure()
+        run: |
+          MOTBUOI_TEST=1 ELECTRON_ENABLE_LOGGING=1 "$EXE" & sleep 12; kill $! || true; sleep 5
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $f"; python3 -c "
+          import json,sys
+          s=open(sys.argv[1]).read().split('\n',1)[1];d=json.loads(s);print(d.get('exception'),d.get('termination'),d.get('asi'));im=d['usedImages']
+          for x in d['threads'][d.get('faultingThread',0)]['frames'][:25]:print(im[x['imageIndex']].get('name'),x.get('symbol'),x['imageOffset'])" "$f" || head -c 3000 "$f"; done
+      - name: TAM anh
+        if: always()
+        run: |
+          hdiutil attach tai/Mot-Buoi-Mac.dmg >/dev/null; open "/Volumes/Một buổi" || true; sleep 5; screencapture -x dmg.png || true
+          for n in man-hinh app mini dmg; do sips -Z 1300 -s format jpeg -s formatOptions 55 $n.png --out $n.jpg >/dev/null || continue; echo "ANH $n $(base64 < $n.jpg | tr -d '\n')"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'anh-mac-${{ matrix.chip }}', path: '*.png', if-no-files-found: ignore}
+  phat-hanh-mac:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, thu-mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: Mot-Buoi-Mac}
+      - env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+        run: gh release upload "$GITHUB_REF_NAME" Mot-Buoi-Mac.dmg --clobber
