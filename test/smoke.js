@@ -26,6 +26,7 @@ const{_electron}=require('playwright-core'),os=require('os'),fs=require('fs'),pa
     const roles=await a.evaluate(({Menu})=>Menu.getApplicationMenu().items.flatMap(i=>i.submenu.items.map(x=>x.role)));for(const r of['paste','copy','quit','close'])assert.ok(roles.includes(r),'thiếu '+r);
     console.log('mac',process.arch,await w.evaluate(()=>[navigator.language,DESK.mac]));assert.match(await w.evaluate(()=>navigator.language),/^vi/)}
   await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.getBounds().width>400).show());
+  await w.mouse.move(600,400);await w.mouse.move(640,420); // nút tự ẩn khi đồng hồ chạy, nhích chuột cho hiện lại
   await w.click('#dock [data-p=sound]');await w.click('text=Cắm trại');await w.waitForTimeout(2500);assert.ok(await w.evaluate(()=>!!bus.fire.src));
   await w.evaluate(()=>{S.timer.at-=S.timer.left-600});await w.waitForTimeout(2000);assert.ok(await w.isVisible('dialog.fin'));await w.keyboard.press('Escape');await w.waitForTimeout(400);
   await w.evaluate(()=>showWeek(0));await w.waitForTimeout(1200);await w.click('text=Sao chép ảnh');await w.waitForTimeout(1200);console.log('week',await w.evaluate(()=>[!!document.querySelector('.card canvas'),document.querySelector('.dlg-foot').innerText]));await w.keyboard.press('Escape');await w.waitForTimeout(400);

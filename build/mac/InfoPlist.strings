@@ -1,0 +1,3 @@
+/* Tên hiện trên thanh menu. Đặt ở đây chứ không đặt ở Info.plist vì tên có dấu ở đó làm Electron sập. */
+"CFBundleName" = "Một buổi";
+"CFBundleDisplayName" = "Một buổi";
