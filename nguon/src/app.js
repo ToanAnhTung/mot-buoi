@@ -106,7 +106,7 @@ function face(){
 function ui(){
   const t=T(),k=S.tasks.find(x=>x.id===S.current&&!x.done),run=t.status==='run';
   $('#current').textContent=t.mode==='short'||t.mode==='long'?'Rời màn hình, uống nước, nhìn ra xa':k?k.title:'Chọn việc sẽ làm';
-  const ms=$('#modes');if(!ms.firstChild)ms.append(h('i',{class:'pill'}),...Object.entries(MODES).map(([m,n])=>h('button',{'data-m':m,onclick:()=>T().mode!==m&&setMode(m)},n)));
+  const ms=$('#modes');if(!ms.firstChild)ms.append(h('i',{class:'pill'}),...Object.entries(MODES).map(([m,n])=>h('button',{'data-m':m,onclick:()=>T().mode!==m&&setMode(m)},n))),ms.querySelectorAll('button').forEach(b=>pillFit.observe(b));
   ms.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===t.mode)));pill();
   $('#start').textContent=run?'Tạm dừng':t.status==='pause'?'Tiếp tục':'Bắt đầu';
   const idle=t.status==='idle',up=t.mode==='up';
@@ -119,8 +119,9 @@ function ui(){
   if(pip){pip.document.querySelector('span').textContent=k?k.title:MODES[t.mode];pip.document.querySelector('button').textContent=$('#start').textContent}
   face();if(S.open.tasks)draw.tasks();if(S.open.stats)draw.stats();duetSync();
 }
-function pill(){const b=$('#modes [aria-pressed=true]'),p=$('#modes .pill');if(b){p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`}}
-document.fonts?.ready.then(()=>pill());
+function pill(snap){const b=$('#modes [aria-pressed=true]'),p=$('#modes .pill');if(!b)return;if(snap)p.style.transition='none';p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`;if(snap){p.offsetWidth;p.style.transition=''}}
+// Phông chữ có thể tải xong sau khi đã đo, làm nút đổi bề rộng: đo lại mỗi khi nút đổi cỡ, không trượt
+const pillFit=new ResizeObserver(()=>pill(true));
 function setMin(v){const t=T();if(t.status!=='idle'||t.mode==='up')return;v=Math.min(600,Math.max(1,Math.round(v)));if(v*6e4===t.dur)return;D.why='time';S.timer=mk(t.mode,v);save();face();duetSync()}
 function editTime(){if(T().status!=='idle'||T().mode==='up')return;$('#time').hidden=true;$('#editTime').hidden=false;$('#editMin').value=T().dur/6e4;$('#editMin').focus();$('#editMin').select();anim($('#editTime'),[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],180)}
 function closeEdit(){$('#time').hidden=false;$('#editTime').hidden=true}
