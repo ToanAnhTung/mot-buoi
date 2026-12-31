@@ -90,11 +90,6 @@ jobs:
           import json,sys
           s=open(sys.argv[1]).read().split('\n',1)[1];d=json.loads(s);print(d.get('exception'),d.get('termination'),d.get('asi'));im=d['usedImages']
           for x in d['threads'][d.get('faultingThread',0)]['frames'][:25]:print(im[x['imageIndex']].get('name'),x.get('symbol'),x['imageOffset'])" "$f" || head -c 3000 "$f"; done
-      - name: TAM anh
-        if: always()
-        run: |
-          hdiutil attach tai/Mot-Buoi-Mac.dmg >/dev/null; open "/Volumes/Một buổi" || true; sleep 5; screencapture -x dmg.png || true
-          for n in man-hinh app mini dmg; do sips -Z 1300 -s format jpeg -s formatOptions 55 $n.png --out $n.jpg >/dev/null || continue; echo "ANH $n $(base64 < $n.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'anh-mac-${{ matrix.chip }}', path: '*.png', if-no-files-found: ignore}
