@@ -10,6 +10,10 @@ Góc tập trung cho Windows: đồng hồ Pomodoro, nhiệm vụ, ghi chú, âm
 
 App tự tìm và tải bản mới. Khi có, bấm **Khởi động lại** trong app để cập nhật. Nhiệm vụ, ghi chú và thống kê được giữ nguyên.
 
+## Duet
+
+Hai người ở hai máy cùng chạy một đồng hồ, vào phòng bằng mã mời. Cần máy chủ nhỏ trong thư mục `may-chu`, cách đưa lên ở [may-chu/README.md](may-chu/README.md).
+
 ## Ra bản mới
 
 1. Sửa giao diện trong `nguon/src/`, rồi trong thư mục `nguon` chạy `npm install` và `python3 build.py` để tạo lại `ui/`. Viết lại `GHI-CHU-PHIEN-BAN.md`.

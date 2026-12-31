@@ -248,3 +248,21 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .field{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Duet */
+.pair{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;max-width:min(640px,92vw);padding:6px 12px;border-radius:8px;font-size:14px;font-weight:600;text-shadow:0 1px 8px #0008}
+.pair:hover{background:#0003}.pair>span{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.pair .st{font-weight:400;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pair .off{opacity:.75}.pair b{font-weight:600;white-space:nowrap}
+.orb{width:14px;height:14px;border-radius:50%;flex:none;display:block}.orb.sun{background:#ffc766}.orb.moon{box-shadow:inset -4.5px 0 0 0 #dfe9ff}
+.off>.orb{opacity:.5}
+.cheers{display:flex;justify-content:center;gap:6px}.cheer{width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;background:color-mix(in srgb,var(--ink) 72%,transparent);transition:background-color .15s}
+.cheer:hover{background:var(--ink)}.dlg .cheers{margin-top:16px}.dlg .cheer{background:var(--raise)}.cheers:empty{display:none}
+.float{position:fixed;top:26vh;z-index:60;pointer-events:none;display:grid;justify-items:center;transform:translateX(-50%);font-size:64px;line-height:1.1}
+.float small{font-size:14px;line-height:1.4;font-weight:600;background:var(--paper);color:var(--ink);border-radius:8px;padding:2px 10px}
+.code{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.code strong{font:600 38px/1.1 Phudu,sans-serif;user-select:all}
+.who{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.who .orb{width:24px;height:24px}.who .orb.moon{box-shadow:inset -8px 0 0 0 #dfe9ff}
+.who span{min-width:0;overflow-wrap:anywhere}.who b{font-weight:600}.who small{display:block;color:var(--soft);font-size:13px}.who.off b{color:var(--soft)}
+.err{color:var(--sun);font-weight:600;font-size:14px;margin:10px 0 2px}.duet .set{margin-top:8px}
+@media (max-width:1000px) and (min-width:761px){.dock button{padding:10px 11px;gap:7px}}
+@media (min-width:761px){.panel:has(.duet){max-height:calc(100vh - 220px)}}
+@media (max-width:480px){.dock button{font-size:11px;letter-spacing:-.01em}}
