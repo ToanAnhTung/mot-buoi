@@ -55,8 +55,10 @@
       "icon": "build/icon-mac.png",
       "category": "public.app-category.productivity",
       "electronLanguages": [
-        "vi"
+        "vi",
+        "en"
       ],
+      "executableName": "Một buổi",
       "extendInfo": {
         "CFBundleDevelopmentRegion": "vi"
       },

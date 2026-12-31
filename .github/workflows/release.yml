@@ -74,14 +74,22 @@ jobs:
         run: |
           hdiutil attach tai/Mot-Buoi-Mac.dmg -nobrowse -mountpoint /tmp/dia
           ls -la /tmp/dia
-          cp -R /tmp/dia/*.app /Applications/
+          mkdir dist-dmg && cp -R /tmp/dia/*.app dist-dmg/ && cp -R /tmp/dia/*.app /Applications/
           hdiutil detach /tmp/dia
-          A=$(ls -d /Applications/*.app | grep buổi || ls -dt /Applications/*.app | head -1)
-          echo "APP=$A" >> "$GITHUB_ENV"
+          A="/Applications/$(cd dist-dmg && ls -d *.app)"
           codesign --verify --deep --strict --verbose=2 "$A"
           lipo -archs "$A/Contents/MacOS/"*
+          echo "EXE=$(ls "$A/Contents/MacOS/"*)" >> "$GITHUB_ENV"
           ls "$A/Contents/MacOS"; plutil -p "$A/Contents/Info.plist" | grep -E 'Minimum|Bundle(Identifier|Name|Executable|Short)'
-      - run: npm test -- "$APP/Contents/MacOS/MotBuoi"
+      - run: npm test -- "$EXE"
+      - name: Nhật ký khi app bị sập
+        if: failure()
+        run: |
+          MOTBUOI_TEST=1 ELECTRON_ENABLE_LOGGING=1 "$EXE" & sleep 12; kill $! || true; sleep 5
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $f"; python3 -c "
+          import json,sys
+          s=open(sys.argv[1]).read().split('\n',1)[1];d=json.loads(s);print(d.get('exception'),d.get('termination'),d.get('asi'));im=d['usedImages']
+          for x in d['threads'][d.get('faultingThread',0)]['frames'][:25]:print(im[x['imageIndex']].get('name'),x.get('symbol'),x['imageOffset'])" "$f" || head -c 3000 "$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'anh-mac-${{ matrix.chip }}', path: '*.png', if-no-files-found: ignore}
