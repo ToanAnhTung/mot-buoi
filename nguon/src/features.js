@@ -16,7 +16,7 @@ async function enter(){
   if(first)await new Promise(r=>{const t=setTimeout(r,300);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()}))});
   document.body.classList.remove('boot');if(calm.matches)return;
   if(first)for(const e of[cv,$('#photo')])anim(e,[{opacity:0},{}],700,{easing:'ease-out'});
-  const E=[['.where',0],['#tools',40],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
+  const E=[['.where',0],['#tools',40],['#pair',70],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
   await Promise.all(E.map(([e,d])=>{e.getAnimations().forEach(a=>a.id==='enter'&&a.cancel());const a=anim(e,[{opacity:0,translate:'0 30px'},{translate:'0 0'}],620,{delay:d,fill:'backwards',easing:'cubic-bezier(.16,.84,.3,1)'});a.id='enter';return a.finished.catch(()=>{})}));
 }
 
@@ -49,7 +49,7 @@ function showDone(sec){
   const onBreak=()=>T().mode==='short'||T().mode==='long',main=h('button',{class:'btn main',onclick:()=>{if(onBreak()&&T().status!=='run')start();d.bye()}}),more=h('button',{class:'btn',onclick:()=>{S.timer=mk('focus');d.bye();start()}},'Làm tiếp luôn');
   const art=S.scene==='custom'?null:h('div',{class:'art'},thumb(S.scene,.97,960,340));
   const d=doneDlg=dialog('fin','Xong một phiên',art,h('div',{class:'fin-body'},h('h2',{},`Xong ${dur(sec)}`),h('p',{class:'soft'},`Phiên thứ ${n} hôm nay${st>1?`, ${st} ngày liên tiếp`:''}`),
-    h('div',{class:'goal'},fillBar),h('p',{class:'soft'},td>=goal?(was<goal?`Vừa chạm mục tiêu ${dur(goal)} hôm nay!`:`Đã đạt mục tiêu, tổng ${dur(td)} hôm nay`):`${dur(td)} hôm nay, còn ${dur(goal-td)} nữa là đạt mục tiêu`),tick,line,h('div',{class:'dlg-foot'},more,main)));
+    h('div',{class:'goal'},fillBar),h('p',{class:'soft'},td>=goal?(was<goal?`Vừa chạm mục tiêu ${dur(goal)} hôm nay!`:`Đã đạt mục tiêu, tổng ${dur(td)} hôm nay`):`${dur(td)} hôm nay, còn ${dur(goal-td)} nữa là đạt mục tiêu`),tick,line,h('div',{class:'cheers'},cheerRow()),h('div',{class:'dlg-foot'},more,main)));
   d.onbye=()=>{doneDlg=doneNow=null};anim(fillBar,[{width:Math.min(100,was/goal*100)+'%'},{width:fillBar.style.width}],900,{delay:250,fill:'backwards'});
   doneNow=()=>{if(!onBreak()){d.bye();return}const run=T().status==='run',s=Math.ceil(left()/1000),x=`${s/60|0}:${String(s%60).padStart(2,'0')}`;const a=run?`Đang nghỉ, còn ${x}`:'Đứng dậy, uống nước rồi quay lại.',b=run?'Nghỉ ngơi':`Nghỉ ${Math.round(T().dur/6e4)} phút`;if(line.textContent!==a)line.textContent=a;if(main.textContent!==b)main.textContent=b};
   doneNow();main.focus();

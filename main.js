@@ -1,4 +1,4 @@
-const{app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,protocol,net,globalShortcut,session,screen,shell}=require('electron');
+const{app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,protocol,net,globalShortcut,session,screen,shell,powerMonitor}=require('electron');
 const path=require('path'),{pathToFileURL}=require('url');
 // Hai dòng này quyết định chỗ lưu dữ liệu. KHÔNG đổi ở các bản sau, nếu đổi người dùng sẽ mất dữ liệu.
 app.setPath('userData',process.env.MOTBUOI_DATA||path.join(app.getPath('appData'),'mot-buoi'));
@@ -39,6 +39,8 @@ function boot(){
     e.preventDefault();win.hide();if(!told){told=true;tray.displayBalloon({title:'Một buổi vẫn đang đếm giờ',content:'Bấm biểu tượng ở góc phải thanh tác vụ để mở lại.',iconType:'none'})}});
   tray=new Tray(nativeImage.createFromPath(icon).resize({width:16,height:16}));tray.on('click',show);menu();
   globalShortcut.register('Control+Alt+P',()=>cmd('toggle'));
+  // Khóa máy hoặc máy ngủ thì người cùng phòng Duet thấy bạn đang rời đi
+  for(const[e,v]of[['lock-screen',true],['suspend',true],['unlock-screen',false],['resume',false]])powerMonitor.on(e,()=>cmd('away',v));
   updates();
 }
 function menu(){

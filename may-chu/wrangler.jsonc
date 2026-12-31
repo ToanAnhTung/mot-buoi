@@ -1,0 +1,9 @@
+{
+  // Máy chủ nhỏ nối hai máy trong chế độ Duet. Chạy được trên gói miễn phí của Cloudflare.
+  "name": "mot-buoi-duet",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "PHONG", "class_name": "Phong" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Phong"] }],
+  "observability": { "enabled": false }
+}

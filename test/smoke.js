@@ -5,6 +5,8 @@ const{_electron}=require('playwright-core'),os=require('os'),fs=require('fs'),pa
   const open=async()=>{const a=await _electron.launch({executablePath:exe,env}),w=await a.firstWindow();await w.waitForSelector('#start');await w.waitForTimeout(2600);return[a,w]};
   let[a,w]=await open();const errs=[];w.on('pageerror',e=>errs.push(String(e)));
   assert.ok(await w.isVisible('dialog.intro'));await w.screenshot({path:'intro.png'});await w.click('dialog >> text=Bỏ qua');await w.waitForTimeout(500);assert.equal(await w.evaluate(()=>S.intro),true);
+  // nền sáng phải khớp nút chế độ kể cả khi phông chữ tải xong muộn
+  const lech=await w.evaluate(async()=>{const m=document.querySelector('#modes'),z=()=>new Promise(r=>setTimeout(r,500));setMode('up');await z();m.style.fontFamily='monospace';await z();const r=q=>document.querySelector(q).getBoundingClientRect(),a=r('#modes [aria-pressed=true]'),b=r('#modes .pill');m.style.fontFamily='';setMode('focus');return Math.abs(a.left-b.left)+Math.abs(a.width-b.width)});assert.ok(lech<2,'nền nút chế độ lệch '+lech);
   await w.fill('#q','Ôn thi #hoctap ~2');await w.press('#q','Enter');
   await w.click('.tt');await w.waitForTimeout(400);await w.selectOption('.editor select','+');await w.keyboard.type('Dự án mới');await w.keyboard.press('Enter');await w.waitForTimeout(300);
   assert.equal(await w.evaluate(()=>S.tasks[0].list),'Dự án mới');

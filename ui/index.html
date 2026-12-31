@@ -264,6 +264,24 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* Duet */
+.pair{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;max-width:min(640px,92vw);padding:6px 12px;border-radius:8px;font-size:14px;font-weight:600;text-shadow:0 1px 8px #0008}
+.pair:hover{background:#0003}.pair>span{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.pair .st{font-weight:400;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pair .off{opacity:.75}.pair b{font-weight:600;white-space:nowrap}
+.orb{width:14px;height:14px;border-radius:50%;flex:none;display:block}.orb.sun{background:#ffc766}.orb.moon{box-shadow:inset -4.5px 0 0 0 #dfe9ff}
+.off>.orb{opacity:.5}
+.cheers{display:flex;justify-content:center;gap:6px}.cheer{width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;background:color-mix(in srgb,var(--ink) 72%,transparent);transition:background-color .15s}
+.cheer:hover{background:var(--ink)}.dlg .cheers{margin-top:16px}.dlg .cheer{background:var(--raise)}.cheers:empty{display:none}
+.float{position:fixed;top:26vh;z-index:60;pointer-events:none;display:grid;justify-items:center;transform:translateX(-50%);font-size:64px;line-height:1.1}
+.float small{font-size:14px;line-height:1.4;font-weight:600;background:var(--paper);color:var(--ink);border-radius:8px;padding:2px 10px}
+.code{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.code strong{font:600 38px/1.1 Phudu,sans-serif;user-select:all}
+.who{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.who .orb{width:24px;height:24px}.who .orb.moon{box-shadow:inset -8px 0 0 0 #dfe9ff}
+.who span{min-width:0;overflow-wrap:anywhere}.who b{font-weight:600}.who small{display:block;color:var(--soft);font-size:13px}.who.off b{color:var(--soft)}
+.err{color:var(--sun);font-weight:600;font-size:14px;margin:10px 0 2px}.duet .set{margin-top:8px}
+@media (max-width:1000px) and (min-width:761px){.dock button{padding:10px 11px;gap:7px}}
+@media (min-width:761px){.panel:has(.duet){max-height:calc(100vh - 220px)}}
+@media (max-width:480px){.dock button{font-size:11px;letter-spacing:-.01em}}
+
 </style>
 </head>
 <body class="boot">
@@ -276,6 +294,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </header>
 
 <main id="stage">
+  <button id="pair" class="pair" hidden></button>
   <button id="current" class="current"></button>
   <div id="time" class="time" role="timer" title="Kéo lên xuống hoặc cuộn để đổi số phút, bấm để gõ"></div>
   <form id="editTime" class="edit-time" hidden>
@@ -290,6 +309,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
       <button class="start" id="start"></button>
       <button class="btn ghost" id="finish"></button>
     </div>
+    <div id="cheers" class="cheers" hidden></div>
     <p class="under" id="under"></p>
   </div>
 </main>
@@ -391,8 +411,19 @@ function geo(id,w,h){
 function light(id,p){const k=SCENES[id].keys,t=Math.min(1,Math.max(0,p))*2,i=Math.min(1,t|0),f=t-i,o={};for(const n in k[0])o[n]=mix(k[i][n],k[i+1][n],f);return o}
 function arcOf(w,h,H){const m=w<760;return{cx:w/2,rx:m?w*.42:Math.max(w*.25,Math.min(w*.4,w/2-400)),ry:H-h*(m?.13:.085),H}}
 
+// Mặt trời và trăng khuyết của Duet. Khi gặp nhau, trăng ôm lấy mặt trời
+function skyPair(c,[[sx,sy,sc,so],[mx,my,mc,mo]],R,m){
+  const gl=(x,y,r,col,a)=>{if(a<=0)return;const g=c.createRadialGradient(x,y,R*.6,x,y,r);g.addColorStop(0,css(col,a));g.addColorStop(1,css(col,0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+  const near=Math.max(0,1-Math.abs(mx-sx)/(R*5));mx+=R*.62*near;sx-=R*.34*near;
+  gl(sx,sy,R*(6+near*3),sc,(.42+near*.2)*so);gl(mx,my,R*4.5,mc,.28*mo);
+  c.fillStyle=css(sc,so);c.beginPath();c.arc(sx,sy,R*.92,0,7);c.fill();
+  // trăng khuyết: phần nằm ngoài vòng tròn lệch trái
+  const r1=R*1.2,r2=R*1.08,d=R*.52,x=(r1*r1-r2*r2+d*d)/(2*d),a1=Math.acos(-x/r1),a2=Math.acos((d-x)/r2);
+  c.fillStyle=css(mc,mo);c.beginPath();c.arc(mx,my,r1,-a1,a1);c.arc(mx-d,my,r2,a2,-a2,true);c.closePath();c.fill();
+}
 // p: tiến độ 0..1, t: giây, ticks: số vạch trên quỹ đạo (mỗi vạch 5 phút)
-function paint(c,w,h,id,p,t,ticks){
+// duo: chế độ Duet, {a,b} là chỗ của mặt trời và mặt trăng trên quỹ đạo, {oa,ob} độ rõ, m: 0 lúc xa nhau, 1 lúc gặp nhau
+function paint(c,w,h,id,p,t,ticks,duo){
   const custom=id==='custom',s=custom?null:SCENES[id],g=custom?null:geo(id,w,h),H=custom?h*.72:g.H;
   const k=custom?{body:hex('#fff3dc')}:light(id,p),A=arcOf(w,h,H),u=h/900;
   c.clearRect(0,0,w,h);
@@ -403,15 +434,17 @@ function paint(c,w,h,id,p,t,ticks){
   }
   // quỹ đạo + mặt trời / mặt trăng
   const at=q=>[A.cx-Math.cos(Math.PI*q)*A.rx,H-Math.sin(Math.PI*q)*A.ry];
-  if(ticks){for(let i=0;i<=ticks*5;i++){const q=i/(ticks*5),big=i%5===0,[x,y]=at(q);c.fillStyle=css(k.body,q<=p?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}
-  const[bx,by]=at(p),R=h*.036;
+  if(ticks&&duo){const n=ticks*5;for(let i=0;i<=n;i++){const f=i/n,big=i%5===0;for(const q of[f/2,1-f/2]){const[x,y]=at(q);c.fillStyle=css(k.body,f<=duo.m?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}}
+  else if(ticks){for(let i=0;i<=ticks*5;i++){const q=i/(ticks*5),big=i%5===0,[x,y]=at(q);c.fillStyle=css(k.body,q<=p?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}
+  const R=h*.036,B=duo?[[...at(duo.a),mix(k.body,hex('#ffc15a'),.45),duo.oa],[...at(duo.b),mix(k.body,hex('#dfe9ff'),.7),duo.ob]]:[[...at(p),k.body,1]];
+  if(duo)skyPair(c,B,R,duo.m);else{const[bx,by]=B[0];
   const gl=c.createRadialGradient(bx,by,R*.8,bx,by,R*6);gl.addColorStop(0,css(k.body,.42));gl.addColorStop(1,css(k.body,0));c.fillStyle=gl;c.fillRect(bx-R*6,by-R*6,R*12,R*12);
-  c.fillStyle=css(k.body);c.beginPath();c.arc(bx,by,R,0,7);c.fill();
+  c.fillStyle=css(k.body);c.beginPath();c.arc(bx,by,R,0,7);c.fill()}
   if(custom)return;
   const lay=f=>css(mix(k.bot,k.land,f));
   const water=()=>{const q=c.createLinearGradient(0,H,0,h);q.addColorStop(0,css(mix(k.bot,k.land,.28)));q.addColorStop(1,css(k.land));c.fillStyle=q;c.fillRect(0,H,w,h-H);
-    const above=Math.max(0,Math.min(1,(H-by)/(h*.1)+.4));
-    for(let i=0;i<26;i++){const d=i/26,y=H+3+Math.pow(d,1.5)*(h-H),ww=(R*.9+d*R*2.4)*(.5+.5*Math.abs(Math.sin(i*2.1+t*.7)));c.fillStyle=css(k.body,.5*above*(1-d));c.fillRect(bx-ww+Math.sin(i*1.7+t*.9)*8*u,y,ww*2,(1.4+d*3)*u)}
+    for(const[bx,by,col,op]of B){const above=op*Math.max(0,Math.min(1,(H-by)/(h*.1)+.4));
+    for(let i=0;i<26;i++){const d=i/26,y=H+3+Math.pow(d,1.5)*(h-H),ww=(R*.9+d*R*2.4)*(.5+.5*Math.abs(Math.sin(i*2.1+t*.7)));c.fillStyle=css(col,.5*above*(1-d));c.fillRect(bx-ww+Math.sin(i*1.7+t*.9)*8*u,y,ww*2,(1.4+d*3)*u)}}
     for(let i=0;i<34;i++){const d=(i*.618)%1,y=H+4+d*d*(h-H),x=((i*.377+t*.004*(1+d))%1.1-.05)*w;c.fillStyle=css(k.body,.10);c.fillRect(x,y,(30+90*d)*u,(1+1.6*d)*u)}};
   const X=EXTRA[id],V={c,w,h,H,u,k,t,g,lay};if(X?.back)X.back(V);
   if(id==='halong'||id==='bien'||X?.water)water();
@@ -730,6 +763,7 @@ const P={
  tasks:'M4 6.5l1.5 1.5L8.5 5M4 13.5l1.5 1.5 3-3M4 20h4M12 6.5h8M12 13.5h8M12 20h8',sound:'M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11',notes:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',stats:'M4 20h16M7 16v-5M12 16V6M17 16v-8',scenes:'M3 19l6-9 4 5.500 2.500-3L21 19zM16.500 8a1.700 1.700 0 100-3.400 1.700 1.700 0 000 3.400',
  pip:'M4 5h16v14H4zM12 12h6v5h-6z',full:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400',help:'M9.200 9a2.900 2.900 0 115 2c-1.200 1-2.200 1.500-2.200 3M12 17.500v.2M12 21a9 9 0 100-18 9 9 0 000 18',
  grip:'M9 6v.1M9 12v.1M9 18v.1M15 6v.1M15 12v.1M15 18v.1',
+ duet:'M8.500 15.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7M8.500 3.500v1.500M8.500 19v1.500M1.500 12h1M3.600 7.100l1 1M3.600 16.900l1-1M21 15.500A5.500 5.500 0 1116.500 7a4.500 4.500 0 004.500 8.500z',copy:'M9 9h11v11H9zM5 15H4V4h11v1',
  x:'M6 6l12 12M18 6L6 18',check:'M5 12.500l4.500 4.500L19 7.500',plus:'M12 5v14M5 12h14',trash:'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13',up:'M6 14l6-6 6 6',down:'M6 10l6 6 6-6',play:'M8 5.500v13l10.500-6.500z',pause:'M8.500 6v12M15.500 6v12',next:'M6 6v12l9-6zM18 6v12',
  rain:'M7 14a4 4 0 01.500-8 5 5 0 019.300 1A3.500 3.500 0 0117 14M8 17l-1 3M12.500 17l-1 3M17 17l-1 3',bolt:'M7 13a4 4 0 01.500-8 5 5 0 019.300 1A3.500 3.500 0 0117 13M12.500 11l-2.500 4.500h4L11.500 20',wave:'M3 9c3-3 5 0 9 0s5-3 9 0M3 15c3-3 5 0 9 0s5-3 9 0',wind:'M3 9h11a2.500 2.500 0 10-2.500-2.500M3 13h15a2.500 2.500 0 11-2.500 2.500M3 17h8',fire:'M12 3c1 4 5.500 6 5.500 11a5.500 5.500 0 01-11 0c0-2.500 1.500-4 2.500-5 .5 1.500 1 2 2 2.500C11 9 10.500 6 12 3z',leaf:'M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8',train:'M6 4h12v12H6zM6 10.500h12M9 13.200v.1M15 13.200v.1M8 16l-2 4M16 16l2 4',fan:'M12 12m-1.500 0a1.500 1.500 0 103 0 1.500 1.500 0 10-3 0M12 10.500C10 4 17 3 16 7c-.5 2-2 3-4 3.500M13.500 12c6.500-2 7.500 5 3.500 4-2-.5-3-2-3.500-4M12 13.500c2 6.500-5 7.500-4 3.500.5-2 2-3 4-3.500M10.500 12C4 14 3 7 7 8c2 .5 3 2 3.500 4',noise:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4'};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',P[n]);s.append(p);return s};
@@ -748,7 +782,7 @@ const dur=s=>{const m=Math.round(s/60);return m<60?`${m} phút`:`${m/60|0} giờ
 const KEY='mot-buoi-v1';
 const fresh=()=>({set:{focus:25,short:5,long:15,every:4,autoBreak:true,autoFocus:false,goal:120,bell:'chuong',bellVol:.7,notify:false,sync:false,quiet:true,motion:true,done:true},
   scene:'halong',tasks:[],lists:['Công việc','Học tập','Cá nhân'],current:null,sessions:[],notes:[{id:uid(),text:''}],note:0,
-  mix:{rain:{on:false,vol:.6}},music:{id:null,vol:.5},open:{tasks:true},pos:{},cycle:0,timer:null,intro:false,events:[],pin:null,weekSeen:''});
+  mix:{rain:{on:false,vol:.6}},music:{id:null,vol:.5},open:{tasks:true},pos:{},cycle:0,timer:null,intro:false,events:[],pin:null,weekSeen:'',duet:{name:'',hide:false,url:'',code:'',id:''}});
 let S=fresh();
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 function adopt(d){ // nhận dữ liệu đã lưu hoặc file nhập, bỏ phần sai kiểu
@@ -761,6 +795,7 @@ function adopt(d){ // nhận dữ liệu đã lưu hoặc file nhập, bỏ ph�
   o.lists=o.lists.filter(x=>typeof x==='string'&&x);
   o.notes=o.notes.filter(obj).map(n=>({id:String(n.id||uid()),text:String(n.text||'')}));if(!o.notes.length)o.notes=f.notes;
   o.note=Math.min(Math.max(0,o.note|0),o.notes.length-1);if(o.scene!=='custom'&&!SCENES[o.scene])o.scene='halong';
+  {const u=o.duet;o.duet={...f.duet};for(const k in f.duet)if(typeof u[k]===typeof f.duet[k])o.duet[k]=u[k]}
   if(!obj(o.music))o.music=f.music;if(!MUSIC[o.music.id])o.music.id=null;
   if(!obj(o.timer)||!MODES[o.timer.mode])o.timer=null;return o;
 }
@@ -780,33 +815,36 @@ function toast(msg,act,fn,o={}){ // o.keep: giữ tới khi người dùng chọ
 
 /* ---------- Đồng hồ ---------- */
 const MODES={focus:'Tập trung',short:'Nghỉ ngắn',long:'Nghỉ dài',up:'Bấm giờ'};
-const mk=(mode,min)=>({mode,status:'idle',dur:mode==='up'?0:(min||S.set[mode])*6e4,left:mode==='up'?0:(min||S.set[mode])*6e4,at:0,start:0});
+// Trạng thái phòng Duet (phần còn lại ở duet.js). Trong phòng, hai máy dùng chung số phút của phòng thay cho cài đặt riêng
+const D={on:false,cfg:null,why:''},cfg=()=>D.on?D.cfg:S.set;
+// n: số thứ tự lượt đồng hồ, để hai máy biết mình đang nói về cùng một phiên
+const mk=(mode,min)=>({mode,status:'idle',dur:mode==='up'?0:(min||cfg()[mode])*6e4,left:mode==='up'?0:(min||cfg()[mode])*6e4,at:0,start:0,n:(S.timer?.n|0)+1});
 const T=()=>S.timer;
 // left: còn lại (đếm lùi) hoặc đã trôi (bấm giờ) tại lúc tạm dừng; at: mốc thời gian khi chạy
 const left=(now=Date.now())=>{const t=T();return t.status!=='run'?t.left:t.mode==='up'?t.left+now-t.at:Math.max(0,t.left-(now-t.at))};
 const worked=now=>{const t=T();return(t.mode==='up'?left(now):t.dur-left(now))/1000};
 const prog=()=>{const t=T();return t.mode==='up'?left()/36e5%1:t.dur?1-left()/t.dur:0};
-function start(){const t=T();if(t.status==='run')return;ac();if(t.status==='idle')t.start=Date.now();t.at=Date.now();t.status='run';if(S.set.sync)setPlaying(t.mode==='focus'||t.mode==='up');saveNow();ui()}
-function pause(){const t=T();t.left=left();t.status='pause';if(S.set.sync)setPlaying(false);saveNow();ui()}
+function start(){const t=T();if(t.status==='run')return;ac();D.why||='start';if(t.status==='idle')t.start=Date.now();t.since??=Date.now();t.at=Date.now();t.status='run';if(S.set.sync)setPlaying(t.mode==='focus'||t.mode==='up');saveNow();ui()}
+function pause(){const t=T();D.why||='pause';t.left=left();t.status='pause';if(S.set.sync)setPlaying(false);saveNow();ui()}
 const toggle=()=>T().status==='run'?pause():start();
 function record(end){ // ghi phiên tập trung từ 1 phút trở lên
-  const t=T();if(t.mode!=='focus'&&t.mode!=='up')return 0;const sec=Math.round(worked(end));if(sec<60)return 0;
+  const t=T();if(t.mode!=='focus'&&t.mode!=='up')return 0;let sec=Math.round(worked(end));if(t.joined)sec=Math.min(sec,Math.round((end-t.since)/1000));if(sec<60)return 0; // vào phòng giữa chừng thì chỉ tính từ lúc vào
   const k=S.tasks.find(x=>x.id===S.current);S.sessions.push({id:uid(),end,sec,task:k?k.id:null,title:k?k.title:'',list:k?k.list:''});return sec}
-function setMode(m){const t=T();if(t.status!=='idle'){const s=record(Date.now());if(s)toast(`Đã ghi ${dur(s)} tập trung`)}S.timer=mk(m);saveNow();ui()}
-function reset(){const old=JSON.stringify(S.timer),was=T();if(was.status==='idle')return;if(was.status==='run')pause();const keep=JSON.parse(JSON.stringify(S.timer));S.timer=mk(was.mode,was.mode==='up'?0:undefined);if(S.set.sync)setPlaying(false);saveNow();ui();toast('Đã đặt lại đồng hồ, không ghi phiên này','Hoàn tác',()=>{S.timer=keep;ui();save()})}
+function setMode(m){const t=T();D.why='mode';if(t.status!=='idle'){const s=record(Date.now());if(s)toast(`Đã ghi ${dur(s)} tập trung`)}S.timer=mk(m);saveNow();ui()}
+function reset(){const old=JSON.stringify(S.timer),was=T();if(was.status==='idle')return;D.why='reset';if(was.status==='run')pause();const keep=JSON.parse(JSON.stringify(S.timer));S.timer=mk(was.mode,was.mode==='up'?0:undefined);if(S.set.sync)setPlaying(false);saveNow();ui();toast('Đã đặt lại đồng hồ, không ghi phiên này','Hoàn tác',()=>{S.timer=keep;ui();save()})}
 function finish(natural,end=Date.now(),chain=true){
-  const m=T().mode,s=record(end);let next='focus';
-  if(m==='focus'){if(natural||s){S.cycle++;next=S.cycle%S.set.every===0?'long':'short'}else next='short'}
+  const m=T().mode,s=record(end);let next='focus';D.why=natural?'finish':'skip';
+  if(m==='focus'){if(natural||s){S.cycle++;next=S.cycle%cfg().every===0?'long':'short'}else next='short'}
   else if(m==='up')next='up';
   S.timer=mk(next);
   if(natural){bell(S.set.bell,S.set.bellVol);const txt=m==='focus'?'Xong một phiên. Đến giờ nghỉ.':'Hết giờ nghỉ. Quay lại làm việc nhé.';if(!(m==='focus'&&S.set.done&&chain&&s))toast(txt);
     if(S.set.notify&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Một buổi',{body:txt})}catch(e){}}}
   else if(s)toast(`Đã ghi ${dur(s)} tập trung`);
   if(S.set.sync&&next!=='focus')setPlaying(false);
-  if(chain&&(natural||m!=='up')&&(m==='focus'?S.set.autoBreak:next==='focus'&&S.set.autoFocus))start();
+  if(chain&&(natural||m!=='up')&&(m==='focus'?cfg().autoBreak:next==='focus'&&cfg().autoFocus))start();
   saveNow();ui();if(natural&&m==='focus'&&S.set.done&&chain&&s)showDone(s);
 }
-function addMin(n){const t=T();if(t.mode==='up')return;const l=Math.max(6e4,left()+n*6e4);t.dur+=l-left();t.left=l;t.at=Date.now();save();ui()}
+function addMin(n){const t=T();if(t.mode==='up')return;D.why='time';const l=Math.max(6e4,left()+n*6e4);t.dur+=l-left();t.left=l;t.at=Date.now();save();ui()}
 
 let lastTxt='',lastSec=-1;
 function face(){
@@ -826,7 +864,7 @@ function face(){
 function ui(){
   const t=T(),k=S.tasks.find(x=>x.id===S.current&&!x.done),run=t.status==='run';
   $('#current').textContent=t.mode==='short'||t.mode==='long'?'Rời màn hình, uống nước, nhìn ra xa':k?k.title:'Chọn việc sẽ làm';
-  const ms=$('#modes');if(!ms.firstChild)ms.append(h('i',{class:'pill'}),...Object.entries(MODES).map(([m,n])=>h('button',{'data-m':m,onclick:()=>T().mode!==m&&setMode(m)},n)));
+  const ms=$('#modes');if(!ms.firstChild)ms.append(h('i',{class:'pill'}),...Object.entries(MODES).map(([m,n])=>h('button',{'data-m':m,onclick:()=>T().mode!==m&&setMode(m)},n))),ms.querySelectorAll('button').forEach(b=>pillFit.observe(b));
   ms.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===t.mode)));pill();
   $('#start').textContent=run?'Tạm dừng':t.status==='pause'?'Tiếp tục':'Bắt đầu';
   const idle=t.status==='idle',up=t.mode==='up';
@@ -834,17 +872,18 @@ function ui(){
   $('#finish').textContent=idle?(t.mode==='focus'?'Nghỉ trước':'Bỏ qua nghỉ'):up?'Kết thúc':'Kết thúc sớm';$('#finish').onclick=()=>finish(false);
   $('#reset').style.visibility=$('#finish').style.visibility=idle&&up?'hidden':'';
   const today=S.sessions.filter(s=>dkey(s.end)===dkey()).reduce((a,s)=>a+s.sec,0);
-  const n=S.cycle%S.set.every+(t.mode==='focus'?1:0),nth=t.mode==='focus'?`Phiên ${n} trong ${S.set.every}, `:'';
+  const n=S.cycle%cfg().every+(t.mode==='focus'?1:0),nth=t.mode==='focus'?`Phiên ${n} trong ${cfg().every}, `:'';
   $('#under').textContent=`${nth}hôm nay đã tập trung ${dur(today)}`.replace(/^h/,'H');
   if(pip){pip.document.querySelector('span').textContent=k?k.title:MODES[t.mode];pip.document.querySelector('button').textContent=$('#start').textContent}
-  face();if(S.open.tasks)draw.tasks();if(S.open.stats)draw.stats();
+  face();if(S.open.tasks)draw.tasks();if(S.open.stats)draw.stats();duetSync();
 }
-function pill(){const b=$('#modes [aria-pressed=true]'),p=$('#modes .pill');if(b){p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`}}
-document.fonts?.ready.then(()=>pill());
-function setMin(v){const t=T();if(t.status!=='idle'||t.mode==='up')return;v=Math.min(600,Math.max(1,Math.round(v)));if(v*6e4===t.dur)return;S.timer=mk(t.mode,v);save();face()}
+function pill(snap){const b=$('#modes [aria-pressed=true]'),p=$('#modes .pill');if(!b)return;if(snap)p.style.transition='none';p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`;if(snap){p.offsetWidth;p.style.transition=''}}
+// Phông chữ có thể tải xong sau khi đã đo, làm nút đổi bề rộng: đo lại mỗi khi nút đổi cỡ, không trượt
+const pillFit=new ResizeObserver(()=>pill(true));
+function setMin(v){const t=T();if(t.status!=='idle'||t.mode==='up')return;v=Math.min(600,Math.max(1,Math.round(v)));if(v*6e4===t.dur)return;D.why='time';S.timer=mk(t.mode,v);save();face();duetSync()}
 function editTime(){if(T().status!=='idle'||T().mode==='up')return;$('#time').hidden=true;$('#editTime').hidden=false;$('#editMin').value=T().dur/6e4;$('#editMin').focus();$('#editMin').select();anim($('#editTime'),[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],180)}
 function closeEdit(){$('#time').hidden=false;$('#editTime').hidden=true}
-$('#editTime').onsubmit=e=>{e.preventDefault();const v=Math.round(+$('#editMin').value);if(v>=1&&v<=600){S.timer=mk(T().mode,v);save()}closeEdit();ui()};
+$('#editTime').onsubmit=e=>{e.preventDefault();const v=Math.round(+$('#editMin').value);if(v>=1&&v<=600&&T().status==='idle'){D.why='time';S.timer=mk(T().mode,v);save()}closeEdit();ui()};
 $('#editMin').onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeEdit()}};
 $('#editTime').addEventListener('focusout',e=>{if(!$('#editTime').contains(e.relatedTarget))setTimeout(closeEdit,120)});
 $('#quick').append(...[15,25,45,60,90].map(n=>h('button',{type:'button',class:'chip',onpointerdown:e=>e.preventDefault(),onclick:()=>{setMin(n);closeEdit();ui()}},n)));
@@ -859,7 +898,7 @@ $('#quick').append(...[15,25,45,60,90].map(n=>h('button',{type:'button',class:'c
 $('#start').onclick=toggle;$('#current').onclick=()=>{openP('tasks');$('#q')?.focus()};
 
 /* ---------- Bảng công cụ ---------- */
-const NAMES={tasks:'Nhiệm vụ',sound:'Âm thanh',notes:'Ghi chú',stats:'Thống kê',scenes:'Khung cảnh',settings:'Cài đặt',help:'Phím tắt'};
+const NAMES={tasks:'Nhiệm vụ',sound:'Âm thanh',notes:'Ghi chú',stats:'Thống kê',scenes:'Khung cảnh',duet:'Duet',settings:'Cài đặt',help:'Phím tắt'};
 const draw={},made={};let z=10;
 const small=()=>innerWidth<=760;
 const home=(r,id)=>id==='tasks'||id==='settings'||id==='help'?[innerWidth-r.width-24,84]:[24,132];
@@ -897,7 +936,7 @@ $('#scene').addEventListener('pointerdown',()=>{if(small())Object.keys(S.open).f
 const flip=id=>S.open[id]?closeP(id):openP(id);
 function dock(){
   const d=$('#dock');if(!d.firstChild){
-    d.append(...['tasks','sound','notes','stats','scenes'].map(id=>h('button',{'data-p':id,onclick:()=>flip(id)},icon(id),NAMES[id])));
+    d.append(...['tasks','sound','notes','stats','scenes','duet'].map(id=>h('button',{'data-p':id,onclick:()=>flip(id)},icon(id),NAMES[id])));
     const tool=(n,l,f)=>h('button',{class:'tool','aria-label':l,title:l,onclick:f},icon(n));
     $('#tools').append(tool('pip','Cửa sổ nổi (P)',openPip),tool('full','Toàn màn hình (F)',full),tool('settings','Cài đặt',()=>flip('settings')),tool('help','Phím tắt (?)',()=>flip('help')))}
   for(const b of d.children)b.setAttribute('aria-pressed',String(!!S.open[b.dataset.p]));
@@ -1077,22 +1116,22 @@ draw.scenes=()=>{const b=made.scenes?.b;if(!b)return;
 /* ---------- Cài đặt ---------- */
 draw.settings=()=>{const b=made.settings?.b;if(!b)return;const s=S.set;
   const num=(k,l,lo,hi,st=1)=>{
-    const put=v=>{s[k]=Math.min(hi,Math.max(lo,Math.round(v)||lo));f.value=s[k];if(T().status==='idle'&&T().mode===k)S.timer=mk(k);save();ui()};
+    const put=v=>{s[k]=Math.min(hi,Math.max(lo,Math.round(v)||lo));f.value=s[k];duetCfg(k,s[k]);if(T().status==='idle'&&T().mode===k)S.timer=mk(k);save();ui()};
     const f=h('input',{class:'field',type:'number',min:lo,max:hi,value:s[k],'aria-label':l,onchange:e=>put(+e.target.value)});
     const bt=(d,t)=>{let a,b2;const step=()=>put(d>0?Math.floor(s[k]/st)*st+st:Math.ceil(s[k]/st)*st-st),off=()=>{clearTimeout(a);clearInterval(b2)};return h('button',{type:'button',class:'step','aria-label':(d>0?'Tăng ':'Giảm ')+l,onpointerdown:()=>{off();a=setTimeout(()=>b2=setInterval(step,90),380)},onpointerup:off,onpointerleave:off,onpointercancel:off,onclick:step},t)};
     return h('div',{class:'set'},h('span',{},l),h('span',{class:'stepper'},bt(-1,'−'),f,bt(1,'+')))};
-  const sw=(k,l,d,fn)=>h('label',{class:'set'},h('span',{},l,d&&h('small',{},d)),h('input',{type:'checkbox',class:'sw',checked:s[k],onchange:async e=>{s[k]=e.target.checked;if(fn)await fn(e.target);save();ui()}}));
+  const sw=(k,l,d,fn)=>h('label',{class:'set'},h('span',{},l,d&&h('small',{},d)),h('input',{type:'checkbox',class:'sw',checked:s[k],onchange:async e=>{s[k]=e.target.checked;duetCfg(k,s[k]);if(fn)await fn(e.target);save();ui()}}));
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!obj(d)||!Array.isArray(d.tasks)||!Array.isArray(d.sessions))throw 0;if(!confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?'))return;swap(d)}catch(x){toast('File này không phải bản sao của Một buổi')}}});
-  const swap=d=>{const open=S.open;S=adopt(d);S.intro=true;S.open=open;S.timer=mk('focus');if(S.scene==='custom'&&!photo)S.scene='halong';saveNow();theme();ui();for(const k in S.open)draw[k](true)};
+  const swap=d=>{duetLeave();const open=S.open;S=adopt(d);S.intro=true;S.open=open;S.timer=mk('focus');if(S.scene==='custom'&&!photo)S.scene='halong';saveNow();theme();ui();for(const k in S.open)draw[k](true)};
   fill(b,h('h3',{},'Thời lượng (phút)'),num('focus','Tập trung',1,600,5),num('short','Nghỉ ngắn',1,120),num('long','Nghỉ dài',1,240,5),num('every','Nghỉ dài sau mấy phiên',2,12),num('goal','Mục tiêu mỗi ngày',5,960,15),
     h('h3',{},'Khi hết giờ'),sw('autoBreak','Tự bắt đầu giờ nghỉ'),sw('autoFocus','Tự bắt đầu phiên tiếp theo'),
     h('label',{class:'set'},h('span',{},'Chuông báo'),h('select',{class:'field',onchange:e=>{s.bell=e.target.value;bell(s.bell,s.bellVol);save()}},Object.entries(BELLS).map(([k,n])=>h('option',{value:k,selected:k===s.bell},n)))),
     h('div',{class:'set'},h('span',{},'Âm lượng chuông'),h('span',{style:'width:150px'},range(s.bellVol,'Âm lượng chuông',v=>{s.bellVol=v;save()}))),
     sw('notify','Thông báo trên máy','Hiện khi bạn đang ở cửa sổ khác',async el=>{if(!s.notify)return;const r='Notification'in window?await Notification.requestPermission():'denied';if(r!=='granted'){s.notify=el.checked=false;toast('Trình duyệt đang chặn thông báo. Hãy cho phép trong cài đặt trang.')}}),
     h('h3',{},'Không gian'),sw('sync','Âm thanh chạy theo đồng hồ','Phát khi tập trung, dừng khi nghỉ'),sw('done','Màn hình kết thúc phiên','Hiện tóm tắt sau mỗi phiên tập trung'),sw('quiet','Ẩn nút khi đang chạy','Di chuột để hiện lại'),sw('motion','Cảnh nền chuyển động','Tắt để đỡ tốn pin'),
-    h('h3',{},'Dữ liệu'),h('p',{class:'soft',style:'margin-bottom:10px'},'Mọi thứ nằm trong trình duyệt này. Bản sao không gồm ảnh nền và nhạc.'),
+    h('h3',{},'Dữ liệu'),h('p',{class:'soft',style:'margin-bottom:10px'},'Mọi thứ nằm trên máy này, trừ phần gửi cho người kia khi dùng Duet. Bản sao không gồm ảnh nền và nhạc.'),
     h('div',{class:'chips'},h('button',{class:'btn',onclick:()=>{const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),download:`mot-buoi-${dkey()}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}},'Xuất bản sao'),h('button',{class:'btn',onclick:()=>file.click()},'Nhập bản sao'),h('button',{class:'btn',onclick:()=>{if(confirm('Xóa toàn bộ nhiệm vụ, ghi chú và thống kê? Không thể hoàn tác.'))swap({})}},'Xóa hết'),file))};
-draw.help=()=>fill(made.help.b,...[['Phím cách','Bắt đầu hoặc tạm dừng'],['N','Thêm nhiệm vụ'],['1 – 5','Mở các bảng ở thanh dưới'],['M','Bật hoặc dừng âm thanh'],['+ / −','Thêm hoặc bớt 5 phút'],['↑ ↓','Chuyển giữa các việc, giữ Alt để đổi chỗ'],['Z','Ẩn mọi thứ, chỉ còn đồng hồ'],['F','Toàn màn hình'],['P','Cửa sổ nổi'],['Esc','Đóng bảng trên cùng']].map(([k,t])=>h('div',{class:'set'},t,h('kbd',{},k))),h('button',{class:'link',onclick:()=>{closeP('help');intro()}},'Xem lại phần làm quen'));
+draw.help=()=>fill(made.help.b,...[['Phím cách','Bắt đầu hoặc tạm dừng'],['N','Thêm nhiệm vụ'],['1 – 6','Mở các bảng ở thanh dưới'],['M','Bật hoặc dừng âm thanh'],['+ / −','Thêm hoặc bớt 5 phút'],['↑ ↓','Chuyển giữa các việc, giữ Alt để đổi chỗ'],['Z','Ẩn mọi thứ, chỉ còn đồng hồ'],['F','Toàn màn hình'],['P','Cửa sổ nổi'],['Esc','Đóng bảng trên cùng']].map(([k,t])=>h('div',{class:'set'},t,h('kbd',{},k))),h('button',{class:'link',onclick:()=>{closeP('help');intro()}},'Xem lại phần làm quen'));
 
 /* ---------- Cửa sổ nổi, toàn màn hình, phím tắt ---------- */
 let pip=null;
@@ -1111,7 +1150,7 @@ addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){if(document.body.classList.contains('zen')){document.body.classList.remove('zen');return}const top=Object.keys(S.open).filter(k=>made[k]).sort((a,b)=>made[b].p.style.zIndex-made[a].p.style.zIndex)[0];if(top)closeP(top);return}
   if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
-  const k=e.key.toLowerCase(),ids=['tasks','sound','notes','stats','scenes'];
+  const k=e.key.toLowerCase(),ids=['tasks','sound','notes','stats','scenes','duet'];
   if(k===' '){if(e.target.tagName==='BUTTON')return;e.preventDefault();toggle()}
   else if(k==='n'){e.preventDefault();document.body.classList.remove('zen');openP('tasks');$('#q').focus()}
   else if(ids[k-1])flip(ids[k-1]);
@@ -1127,10 +1166,10 @@ function frame(force){
   const now=performance.now(),mv=S.set.motion&&!still.matches;if(force!==true&&now-last<(mv?33:1000))return;last=now;
   const w=innerWidth,H=innerHeight,r=Math.min(devicePixelRatio||1,w>1800?1.25:1.75);if(cw!==w*r||ch!==H*r){cw=w*r;ch=H*r;cv.width=cw;cv.height=ch}
   const p=prog();sp=mv&&Math.abs(p-sp)>.0005?sp+(p-sp)*.08:p; // mặt trời trượt mượt khi đổi chế độ
-  const t=T();cx.setTransform(r,0,0,r,0,0);paint(cx,w,H,S.scene,sp,mv?now/1000:3,t.mode==='up'?12:Math.max(1,Math.min(24,Math.round(t.dur/3e5))));
+  const t=T(),duo=duetSky(p,mv);cx.setTransform(r,0,0,r,0,0);paint(cx,w,H,S.scene,sp,mv?now/1000:3,t.mode==='up'?12:Math.max(1,Math.min(24,Math.round(t.dur/3e5))),duo);
 }
 let beat=0;
-function tick(){tock();desk();doneNow?.();countdown()}
+function tick(){tock();desk();doneNow?.();countdown();duetTick()}
 function tock(){const t=T();if(t.status==='run'&&t.mode!=='up'&&left()<=0){const end=t.at+t.left;finish(true,end)}face();
   if(Date.now()-beat>15000){beat=Date.now();S.seen=beat;save()}
   const d=new Date(),c=d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});if($('#clock').textContent!==c){$('#clock').textContent=c;$('#today').textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'})}}
@@ -1139,7 +1178,7 @@ let deskKey='';
 function desk(){if(!DESK)return;const t=T(),k=S.tasks.find(x=>x.id===S.current),c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const o={txt:lastTxt,mode:MODES[t.mode],status:t.status,up:t.mode==='up',p:Math.round(prog()*200)/200,task:k?k.title:'',btn:$('#start').textContent,ink:c('--ink'),paper:c('--paper'),sun:c('--sun')},key=JSON.stringify(o);
   if(key!==deskKey){deskKey=key;DESK.state(o)}}
-if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
+if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='away')duetAway(a);if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
 addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
 
 (async()=>{
@@ -1156,7 +1195,7 @@ addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
   const o=Object.keys(S.open).filter(k=>NAMES[k]);S.open={};theme();dock();for(const k of small()?[]:o)openP(k);
   ui();tick();sp=prog();setInterval(tick,250);(function loop(){frame();requestAnimationFrame(loop)})();wake();
   await enter();
-  if(!S.intro)intro();else weekHello();
+  if(!S.intro)intro();else weekHello();duetBoot();
 })();
 /* ---------- Bản 1.2: chào người mới, kết thúc phiên, tổng kết tuần, đếm ngược ---------- */
 function dialog(cls,label,...kids){ // hộp thoại dùng chung, Esc để đóng
@@ -1176,7 +1215,7 @@ async function enter(){
   if(first)await new Promise(r=>{const t=setTimeout(r,300);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()}))});
   document.body.classList.remove('boot');if(calm.matches)return;
   if(first)for(const e of[cv,$('#photo')])anim(e,[{opacity:0},{}],700,{easing:'ease-out'});
-  const E=[['.where',0],['#tools',40],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
+  const E=[['.where',0],['#tools',40],['#pair',70],['#current',90],['#time',130],['#modes',210],['.actions',270],['#under',330],['.dock',300]].map(([q,d])=>[$(q),d]);Object.keys(S.open).forEach((k,i)=>made[k]&&E.push([made[k].p,240+i*60]));
   await Promise.all(E.map(([e,d])=>{e.getAnimations().forEach(a=>a.id==='enter'&&a.cancel());const a=anim(e,[{opacity:0,translate:'0 30px'},{translate:'0 0'}],620,{delay:d,fill:'backwards',easing:'cubic-bezier(.16,.84,.3,1)'});a.id='enter';return a.finished.catch(()=>{})}));
 }
 
@@ -1209,7 +1248,7 @@ function showDone(sec){
   const onBreak=()=>T().mode==='short'||T().mode==='long',main=h('button',{class:'btn main',onclick:()=>{if(onBreak()&&T().status!=='run')start();d.bye()}}),more=h('button',{class:'btn',onclick:()=>{S.timer=mk('focus');d.bye();start()}},'Làm tiếp luôn');
   const art=S.scene==='custom'?null:h('div',{class:'art'},thumb(S.scene,.97,960,340));
   const d=doneDlg=dialog('fin','Xong một phiên',art,h('div',{class:'fin-body'},h('h2',{},`Xong ${dur(sec)}`),h('p',{class:'soft'},`Phiên thứ ${n} hôm nay${st>1?`, ${st} ngày liên tiếp`:''}`),
-    h('div',{class:'goal'},fillBar),h('p',{class:'soft'},td>=goal?(was<goal?`Vừa chạm mục tiêu ${dur(goal)} hôm nay!`:`Đã đạt mục tiêu, tổng ${dur(td)} hôm nay`):`${dur(td)} hôm nay, còn ${dur(goal-td)} nữa là đạt mục tiêu`),tick,line,h('div',{class:'dlg-foot'},more,main)));
+    h('div',{class:'goal'},fillBar),h('p',{class:'soft'},td>=goal?(was<goal?`Vừa chạm mục tiêu ${dur(goal)} hôm nay!`:`Đã đạt mục tiêu, tổng ${dur(td)} hôm nay`):`${dur(td)} hôm nay, còn ${dur(goal-td)} nữa là đạt mục tiêu`),tick,line,h('div',{class:'cheers'},cheerRow()),h('div',{class:'dlg-foot'},more,main)));
   d.onbye=()=>{doneDlg=doneNow=null};anim(fillBar,[{width:Math.min(100,was/goal*100)+'%'},{width:fillBar.style.width}],900,{delay:250,fill:'backwards'});
   doneNow=()=>{if(!onBreak()){d.bye();return}const run=T().status==='run',s=Math.ceil(left()/1000),x=`${s/60|0}:${String(s%60).padStart(2,'0')}`;const a=run?`Đang nghỉ, còn ${x}`:'Đứng dậy, uống nước rồi quay lại.',b=run?'Nghỉ ngơi':`Nghỉ ${Math.round(T().dur/6e4)} phút`;if(line.textContent!==a)line.textContent=a;if(main.textContent!==b)main.textContent=b};
   doneNow();main.focus();
@@ -1264,6 +1303,151 @@ draw.events=init=>{const b=made.events?.b;if(!b)return;
     h('button',{class:'icon','aria-label':'Xóa '+e.name,onclick:()=>{const i=S.events.indexOf(e);S.events.splice(i,1);save();countdown();draw.events();toast('Đã xóa ngày đếm ngược','Hoàn tác',()=>{S.events.splice(i,0,e);save();countdown();draw.events()})}},icon('trash')))}):h('div',{class:'empty'},h('strong',{},'Chưa có ngày nào'),'Thêm ngày thi hoặc hạn nộp, số ngày còn lại sẽ hiện ở góc trên.'));
 };
 $('#count').onclick=()=>flip('events');
+/* ---------- Duet: hai người, hai máy, một đồng hồ ---------- */
+// Máy chủ Duet (thư mục may-chu, trên Cloudflare). Đổi địa chỉ này thì các bản app cũ không vào được Duet nữa.
+const DUET_HOST='mot-buoi-duet.motbuoi.workers.dev',LOCAL=/^(127\.0\.0\.1|localhost)(:|$)/;
+const CHEERS=[['👏','Vỗ tay'],['💪','Cố lên'],['❤️','Thương'],['☕','Uống nước nhé'],['🎉','Ăn mừng'],['😴','Nghỉ thôi']],ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const CFG=['focus','short','long','every','autoBreak','autoFocus'];
+Object.assign(D,{state:'off',ws:null,open:false,role:0,rev:0,off:0,rtt:1e9,people:[null,null],sig:'',sent:'',wait:false,past:{},away:false,lock:false,me:'',err:'',tries:0,heard:0,pinged:0,held:[]});
+const fmtCode=c=>c.slice(0,3)+'-'+c.slice(3),mate=()=>D.on?D.people[1-D.role]:null,onRest=()=>['short','long'].includes(T().mode);
+const pick=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
+function duetUrl(){let u=(LOCAL.test(S.duet.url)?S.duet.url:DUET_HOST||S.duet.url).trim().replace(/^(https?|wss?):\/\//,'').replace(/\/.*$/,'');if(!/^[\w.-]+(:\d+)?$/.test(u))return'';return(LOCAL.test(u)?'ws://':'wss://')+u}
+
+/* Kết nối */
+const say=m=>{if(D.ws?.readyState===1)D.ws.send(JSON.stringify(m))};
+const pack=()=>{const t=T();return{mode:t.mode,status:t.status,dur:t.dur,left:t.left,at:t.status==='run'?Math.max(0,t.at+D.off):0,n:t.n|0,cycle:S.cycle}};
+const mine=()=>{const k=S.tasks.find(x=>x.id===S.current&&!x.done);return{name:S.duet.name.trim(),task:S.duet.hide||!k?'':k.title.slice(0,80),away:D.away||D.lock}};
+function connect(make){
+  const u=duetUrl();if(!u){D.state='off';D.err='Địa chỉ máy chủ chưa đúng.';duetUI();return}
+  clearTimeout(D.again);let w;try{w=D.ws=new WebSocket(`${u}/phong/${S.duet.code}`)}catch(e){D.state='off';D.err='Địa chỉ máy chủ chưa đúng.';duetUI();return}
+  const late=setTimeout(()=>{w.cut();w.close()},12000);D.rtt=1e9;
+  w.onopen=()=>{const now=Date.now();D.heard=now;w.send(JSON.stringify({t:'ping',c:now}))}; // đo lệch giờ xong mới vào phòng
+  const join=()=>w.send(JSON.stringify({t:'join',id:S.duet.id,...mine(),...(make?{make:true,timer:pack(),cfg:pick(S.set,CFG)}:{})}));let asked=false;
+  w.onmessage=e=>{if(w!==D.ws)return;D.heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='hello')clearTimeout(late);got(m,make);if(m.t==='pong'&&!asked){asked=true;join()}};
+  w.cut=code=>{clearTimeout(late);if(w!==D.ws)return;D.ws=null;D.open=false;D.wait=false;
+    if(code===4001){drop('Phòng này vừa được mở ở nơi khác.');return}
+    if(D.on){D.again=setTimeout(()=>connect(),Math.min(30000,1000*2**D.tries++));duetUI()}
+    else if(D.state==='joining'){D.state='off';if(make)S.duet.code='';D.err='Không nối được tới máy chủ. Kiểm tra mạng rồi thử lại.';duetUI()}};
+  w.onclose=e=>w.cut(e.code);
+}
+function got(m,make){
+  if(m.t==='pong'){const r=Date.now()-m.c;if(r<=Math.min(D.rtt*1.5+20,5000)){D.rtt=Math.min(D.rtt,r);const o=m.s+r/2-Date.now(),d=o-D.off;D.off=o;
+      if(D.on&&T().status==='run'&&D.sig===sig()&&Math.abs(d)>40){T().at-=d;D.sig=sig()}}return} // chỉnh lệch giờ giữa hai máy
+  if(m.t==='err'){
+    if(m.code==='trung'&&make){const w=D.ws;D.ws=null;w.close();S.duet.code=newCode();connect(true);return}
+    drop({khongco:D.on?'Phòng đã đóng.':'Không thấy phòng này. Kiểm tra lại mã, hoặc người kia đã rời phòng.',day:'Phòng đã đủ hai người.'}[m.code]||'Máy chủ không nhận yêu cầu này. Hãy cập nhật app.');return}
+  if(m.t==='hello'){
+    const back=D.on;D.role=m.role;D.people=m.people;D.open=true;D.tries=0;D.wait=false;D.state='on';D.err='';D.on=true;D.me=JSON.stringify(mine());
+    if(make){D.cfg=m.cfg;D.rev=m.rev;T().room=S.duet.code;D.sig=sig();saveNow()}
+    else if(back&&m.rev===D.rev)flush(); // không ai đổi gì lúc mất mạng: gửi phần mình đã đổi
+    else take(m,!back);
+    ui();duetUI();return}
+  if(!D.on)return;
+  if(m.t==='people'){const had=mate();D.people=m.people;const now=mate(),nm=now?.name||had?.name;
+    if(now&&!had)toast(`${nm} đã vào phòng`);else if(!now&&had)toast(`${nm} đã rời phòng`);duetUI();return}
+  if(m.t==='timer'){
+    if(m.by===D.role){D.rev=m.rev;D.wait=false;D.sig=D.sent;flush();return}
+    if(m.by<0)D.wait=false;take(m,false);return}
+  if(m.t==='cheer'){D.held.push(m.e);if(D.held.length>5)D.held.shift();showCheers()}
+}
+function drop(msg){const w=D.ws;clearTimeout(D.again);D.ws=null;w?.close();Object.assign(D,{on:false,open:false,wait:false,state:'off',err:msg||'',people:[null,null],past:{},away:false,held:[]});S.duet.code='';save();ui();duetUI();if(msg&&!S.open.duet)toast(msg)}
+function duetLeave(){if(D.state==='off')return;say({t:'leave'});drop('')}
+const newCode=()=>[...crypto.getRandomValues(new Uint32Array(6))].map(x=>ABC[x%ABC.length]).join('');
+function enterRoom(make,code){
+  S.duet.name=S.duet.name.trim().slice(0,24);if(!S.duet.name){D.err='Cho người kia biết tên bạn trước nhé.';duetUI();$('#duetName')?.focus();return}
+  if(!S.duet.id)S.duet.id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  S.duet.code=make?newCode():code;D.err='';D.state='joining';D.past={};save();connect(make);duetUI()}
+
+/* Đồng hồ chung. Máy chủ giữ bản chung có số thứ tự (rev); máy nào đổi thì gửi bản mới kèm rev đang biết */
+const sig=()=>{const t=T(),run=t.status==='run';return[t.n,t.mode,t.status,t.dur,Math.round(run?(t.mode==='up'?t.at-t.left:t.at+t.left):t.left),S.cycle,JSON.stringify(D.cfg)].join()};
+let syncing=false;
+function duetSync(){if(syncing)return;syncing=true;queueMicrotask(()=>{syncing=false;flush();strip()})} // gộp các thay đổi trong cùng một thao tác
+function flush(){
+  if(!D.on){D.why='';return}if(!D.open||D.wait||D.ws?.readyState!==1)return;
+  const s=sig();if(s===D.sig){D.why='';return}
+  D.sent=s;D.wait=true;T().room=S.duet.code;say({t:'timer',rev:D.rev,timer:pack(),cfg:D.cfg,why:D.why});D.why=''}
+function duetCfg(k,v){if(D.on&&CFG.includes(k)){D.cfg={...D.cfg,[k]:v};duetSync()}}
+function take(m,first){ // nhận đồng hồ chung
+  const old=T(),now=Date.now(),t=m.timer,who=D.people[m.by]?.name,same=old.n===t.n&&(!first||old.room===S.duet.code);
+  D.rev=m.rev;D.cfg=m.cfg;
+  const nw={mode:t.mode,status:t.status,dur:t.dur,left:t.left,at:t.status==='run'?t.at-D.off:0,start:old.start,n:t.n,room:S.duet.code};
+  if(first&&!same&&nw.status==='run'&&nw.mode!=='up'&&now-nw.at>=nw.left)Object.assign(nw,{status:'idle',left:nw.dur,at:0,n:nw.n+1}); // phiên cũ đã hết từ trước khi mình vào
+  if(old.status!=='idle'&&!same&&!(m.why==='reset'&&!first)){ // lượt của mình kết thúc vì người kia đổi: vẫn ghi phần đã làm
+    if(!first&&m.why==='finish'&&old.status==='run'&&old.mode!=='up'&&left()<=2000)finish(true,old.at+old.left);
+    else{const s=record(now);if(s)toast(`Đã ghi ${dur(s)} tập trung`)}}
+  if(!same&&old.room===S.duet.code)D.past[old.n]=[old.since,old.joined];
+  const keep=same?[old.since,old.joined]:D.past[nw.n]||[];nw.since=keep[0];nw.joined=keep[1];
+  if(nw.status!=='idle'&&nw.since==null){nw.since=now;nw.joined=true;nw.start=now}
+  const moved=nw.status!==old.status||nw.mode!==old.mode;S.timer=nw;S.cycle=t.cycle;D.why='';
+  const s=sig();D.sig=first&&nw.n!==t.n?'':s;if(nw.status!=='idle')closeEdit();
+  if(S.set.sync&&moved)setPlaying(nw.status==='run'&&!onRest());
+  if(who&&m.by!==D.role){const x={start:'bắt đầu',pause:'tạm dừng',reset:'đặt lại đồng hồ',skip:'kết thúc phiên sớm',mode:`chuyển sang ${MODES[t.mode].toLowerCase()}`}[m.why];if(x)toast(`${who} ${x}`)}
+  saveNow();ui();
+}
+
+/* Trạng thái của nhau */
+function duetAway(v){D.lock=!!v;if(D.on)tellMe()}
+function tellMe(){const m=mine(),k=JSON.stringify(m);if(!D.open||k===D.me)return;D.me=k;say({t:'me',...m});duetUI()}
+for(const e of['pointerdown','keydown'])addEventListener(e,x=>{if(D.away&&!x.target.closest?.('[data-away]')){D.away=false;tellMe();duetUI()}},true);
+addEventListener('online',()=>{if(D.on&&!D.ws){D.tries=0;connect()}});
+function doing(p){ // [chữ, có đang ở đó không]
+  if(!p.on)return['Mất kết nối',false];if(p.away)return['Rời đi',false];const t=T();
+  return[t.status==='pause'?'Tạm dừng':onRest()?'Đang nghỉ':t.status==='run'?'Đang tập trung':'Sẵn sàng',true]}
+function duetTick(){
+  if(!D.on)return;const now=Date.now();tellMe();
+  if(D.open&&now-D.pinged>20000){D.pinged=now;say({t:'ping',c:now})}
+  if(D.open&&now-D.heard>50000){const w=D.ws;w.cut();w.close()} // mạng chết thì sự kiện close tới rất muộn, tự cắt trước
+  duetSync();strip();if(D.held.length)showCheers()}
+const orb=r=>h('i',{class:'orb '+(r?'moon':'sun'),'aria-hidden':'true'});
+let stripKey='';
+function strip(){
+  const el=$('#pair'),p=mate(),rest=D.on&&p&&onRest(),d=p&&doing(p),key=JSON.stringify([D.on,D.open,D.role,p?.name,p?.task,d,S.duet.code,rest]);if(key===stripKey)return;stripKey=key;
+  el.hidden=!D.on;$('#cheers').hidden=!rest;document.querySelectorAll('dialog .cheers').forEach(x=>x.hidden=!rest);if(!D.on)return;
+  const me=h('span',{},orb(D.role),'Bạn'),yo=p?h('span',{class:d[1]?null:'off'},orb(1-D.role),h('b',{},p.name),h('span',{class:'st'},[d[0],d[1]&&!rest&&p.task].filter(Boolean).join(': '))):h('span',{class:'off'},orb(1-D.role),`Đang chờ, mã ${fmtCode(S.duet.code)}`);
+  fill(el,D.open?(D.role?[yo,me]:[me,yo]):h('span',{class:'off'},'Mất mạng, đang nối lại. Đồng hồ vẫn chạy.'));
+  if(S.open.duet)draw.duet();
+}
+$('#pair').onclick=()=>openP('duet');
+
+/* Mặt trời là người mở phòng, mặt trăng là người vào sau. Tập trung thì tiến lại gần, nghỉ thì về hai phía */
+const sky={duo:false,m:0,a:0,b:1,oa:1,ob:0};
+function duetSky(p,mv){
+  if(!mate()){if(sky.duo){sky.duo=false;sp=sky.a}return null}
+  const ok=x=>x&&x.on&&!x.away?1:.4,near=onRest()?1-p:p;
+  if(!sky.duo)Object.assign(sky,{duo:true,m:near,a:sp,b:1,oa:1,ob:0});
+  const go=(k,v)=>sky[k]=mv&&Math.abs(v-sky[k])>.0005?sky[k]+(v-sky[k])*.07:v;
+  go('m',near);go('a',near/2);go('b',1-near/2);go('oa',ok(D.people[0]));go('ob',ok(D.people[1]));return sky}
+
+/* Cổ vũ, chỉ trong giờ nghỉ */
+const cheerRow=()=>CHEERS.map(([e,n])=>h('button',{class:'cheer','aria-label':n,title:n,onclick:x=>{const now=Date.now();D.hits=(D.hits||[]).filter(y=>now-y<5000);if(!mate()?.on){toast('Người kia đang không ở trong phòng');return}if(D.hits.length>=5)return;D.hits.push(now);say({t:'cheer',e});anim(x.currentTarget,[{transform:'scale(.8)'},{transform:'scale(1.25)'},{transform:'none'}],320)}},e));
+$('#cheers').append(...cheerRow());
+function showCheers(){
+  if(!onRest()||document.hidden)return;const name=mate()?.name;if(!name){D.held=[];return} // đang tập trung hoặc cửa sổ đang ẩn thì giữ lại
+  D.held.splice(0).forEach((e,i)=>{const x=h('div',{class:'float',role:'status'},h('span',{},e),h('small',{},name));x.style.left=`${50+(Math.random()-.5)*22}%`;
+    (document.querySelector('dialog[open]')||document.body).append(x);
+    const a=calm.matches?x.animate([{opacity:1},{opacity:1}],2600):x.animate([{opacity:0,transform:'translate(-50%,40px) scale(.5)'},{opacity:1,transform:'translate(-50%,0) scale(1.1)',offset:.16},{opacity:1,transform:'translate(-50%,-50px) scale(1)',offset:.7},{opacity:0,transform:'translate(-50%,-110px) scale(.95)'}],{duration:3200,delay:i*260,fill:'backwards',easing:'ease-out'});
+    after(a,()=>x.remove())});
+}
+
+/* Bảng Duet */
+function duetUI(){strip();if(S.open.duet)draw.duet()}
+draw.duet=init=>{const b=made.duet?.b;if(!b)return;b.classList.add('duet');const u=S.duet,busy=D.state==='joining';
+  const view=JSON.stringify([D.state,D.open,D.role,D.people,D.err,D.away,u.code,u.hide]);if(!init&&b.dataset.v===view&&!D.on)return;b.dataset.v=view;
+  const hide=h('label',{class:'set'},h('span',{},'Ẩn tên việc đang làm',h('small',{},'Người kia chỉ thấy bạn đang tập trung hay đang nghỉ')),h('input',{type:'checkbox',class:'sw',checked:u.hide,onchange:e=>{u.hide=e.target.checked;save();tellMe()}}));
+  const err=D.err&&h('p',{class:'err',role:'alert'},D.err);
+  if(D.on){const who=(p,r)=>{const me=r===D.role,d=p&&doing(p);return h('div',{class:'who'+(p&&(me||d[1])?'':' off')},orb(r),h('span',{},h('b',{},p?p.name+(me?' (bạn)':''):'Đang chờ người thứ hai'),h('small',{},p?[d[0],p.task].filter(Boolean).join(': '):'Gửi mã phòng để mời')))};
+    const cp=h('button',{class:'btn',onclick:async()=>{try{await navigator.clipboard.writeText(fmtCode(u.code));cp.lastChild.textContent='Đã chép'}catch(e){cp.lastChild.textContent='Không chép được'}setTimeout(()=>cp.lastChild.textContent='Chép mã',2000)}},icon('copy'),h('span',{},'Chép mã'));
+    fill(b,h('div',{class:'code'},h('strong',{'aria-label':'Mã phòng '+[...u.code].join(' ')},fmtCode(u.code)),cp),!D.open&&h('p',{class:'err'},'Mất mạng, đang nối lại…'),who(D.people[0],0),who(D.people[1],1),
+      h('p',{class:'soft',style:'margin:12px 0 4px'},`Ai cũng chạy, dừng và đổi giờ được. Phòng dùng ${D.cfg.focus} phút tập trung, ${D.cfg.short} phút nghỉ.`),hide,
+      h('div',{class:'bar',style:'margin-top:10px'},h('button',{class:'btn'+(D.away?' main':''),'data-away':true,'aria-pressed':String(D.away),title:'Tự tắt khi bạn bấm chuột hoặc gõ phím',onclick:()=>{D.away=!D.away;tellMe();duetUI()}},D.away?'Mình đã quay lại':'Mình rời đi một lát'),h('button',{class:'btn',onclick:duetLeave},'Rời phòng')));return}
+  const code=h('input',{class:'field',placeholder:'Mã, ví dụ K7M-2QX','aria-label':'Mã phòng',maxlength:9,autocomplete:'off',spellcheck:'false',value:u.code?fmtCode(u.code):''});
+  fill(b,h('p',{class:'soft',style:'margin-bottom:14px'},'Hai người ở hai máy cùng chạy một đồng hồ. Mỗi người là mặt trời hoặc mặt trăng, gặp nhau khi hết phiên.'),
+    h('label',{class:'lab'},'Tên của bạn',h('input',{id:'duetName',class:'field',maxlength:24,autocomplete:'off',value:u.name,oninput:e=>{u.name=e.target.value;save()}})),
+    !DUET_HOST&&h('label',{class:'lab',style:'margin-top:10px'},'Địa chỉ máy chủ (bản thử)',h('input',{class:'field',placeholder:'mot-buoi-duet….workers.dev',autocomplete:'off',spellcheck:'false',value:u.url,oninput:e=>{u.url=e.target.value;save()}})),
+    h('button',{class:'btn main',style:'width:100%;margin-top:14px',disabled:busy,onclick:()=>enterRoom(true)},busy?'Đang nối…':'Tạo phòng mới'),
+    h('h3',{},'Đã có mã mời'),h('form',{class:'add',onsubmit:e=>{e.preventDefault();const c=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6||[...c].some(x=>!ABC.includes(x))){D.err='Mã phòng gồm 6 chữ và số.';const v=code.value;duetUI();const i=b.querySelector('form input');i.value=v;i.focus();return}enterRoom(false,c)}},code,h('button',{class:'btn main',disabled:busy},'Vào')),err,hide,
+    h('p',{class:'soft'},'Khi ở trong phòng, tên, trạng thái và việc đang làm được gửi qua mạng tới người kia. Ghi chú và thống kê vẫn chỉ ở máy bạn.'))};
+function duetBoot(){const c=S.duet.code;if(!c||!/^[2-9A-Z]{6}$/.test(c)){S.duet.code='';return}toast(`Bạn đang ở phòng Duet ${fmtCode(c)}`,'Vào lại',()=>enterRoom(false,c),{ms:15000})}
 
 </script>
 </body>

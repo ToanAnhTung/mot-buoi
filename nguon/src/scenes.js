@@ -91,8 +91,19 @@ function geo(id,w,h){
 function light(id,p){const k=SCENES[id].keys,t=Math.min(1,Math.max(0,p))*2,i=Math.min(1,t|0),f=t-i,o={};for(const n in k[0])o[n]=mix(k[i][n],k[i+1][n],f);return o}
 function arcOf(w,h,H){const m=w<760;return{cx:w/2,rx:m?w*.42:Math.max(w*.25,Math.min(w*.4,w/2-400)),ry:H-h*(m?.13:.085),H}}
 
+// Mặt trời và trăng khuyết của Duet. Khi gặp nhau, trăng ôm lấy mặt trời
+function skyPair(c,[[sx,sy,sc,so],[mx,my,mc,mo]],R,m){
+  const gl=(x,y,r,col,a)=>{if(a<=0)return;const g=c.createRadialGradient(x,y,R*.6,x,y,r);g.addColorStop(0,css(col,a));g.addColorStop(1,css(col,0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+  const near=Math.max(0,1-Math.abs(mx-sx)/(R*5));mx+=R*.62*near;sx-=R*.34*near;
+  gl(sx,sy,R*(6+near*3),sc,(.42+near*.2)*so);gl(mx,my,R*4.5,mc,.28*mo);
+  c.fillStyle=css(sc,so);c.beginPath();c.arc(sx,sy,R*.92,0,7);c.fill();
+  // trăng khuyết: phần nằm ngoài vòng tròn lệch trái
+  const r1=R*1.2,r2=R*1.08,d=R*.52,x=(r1*r1-r2*r2+d*d)/(2*d),a1=Math.acos(-x/r1),a2=Math.acos((d-x)/r2);
+  c.fillStyle=css(mc,mo);c.beginPath();c.arc(mx,my,r1,-a1,a1);c.arc(mx-d,my,r2,a2,-a2,true);c.closePath();c.fill();
+}
 // p: tiến độ 0..1, t: giây, ticks: số vạch trên quỹ đạo (mỗi vạch 5 phút)
-function paint(c,w,h,id,p,t,ticks){
+// duo: chế độ Duet, {a,b} là chỗ của mặt trời và mặt trăng trên quỹ đạo, {oa,ob} độ rõ, m: 0 lúc xa nhau, 1 lúc gặp nhau
+function paint(c,w,h,id,p,t,ticks,duo){
   const custom=id==='custom',s=custom?null:SCENES[id],g=custom?null:geo(id,w,h),H=custom?h*.72:g.H;
   const k=custom?{body:hex('#fff3dc')}:light(id,p),A=arcOf(w,h,H),u=h/900;
   c.clearRect(0,0,w,h);
@@ -103,15 +114,17 @@ function paint(c,w,h,id,p,t,ticks){
   }
   // quỹ đạo + mặt trời / mặt trăng
   const at=q=>[A.cx-Math.cos(Math.PI*q)*A.rx,H-Math.sin(Math.PI*q)*A.ry];
-  if(ticks){for(let i=0;i<=ticks*5;i++){const q=i/(ticks*5),big=i%5===0,[x,y]=at(q);c.fillStyle=css(k.body,q<=p?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}
-  const[bx,by]=at(p),R=h*.036;
+  if(ticks&&duo){const n=ticks*5;for(let i=0;i<=n;i++){const f=i/n,big=i%5===0;for(const q of[f/2,1-f/2]){const[x,y]=at(q);c.fillStyle=css(k.body,f<=duo.m?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}}
+  else if(ticks){for(let i=0;i<=ticks*5;i++){const q=i/(ticks*5),big=i%5===0,[x,y]=at(q);c.fillStyle=css(k.body,q<=p?.95:big?.6:.32);c.beginPath();c.arc(x,y,(big?2.7:1.3)*Math.max(u,.7),0,7);c.fill()}}
+  const R=h*.036,B=duo?[[...at(duo.a),mix(k.body,hex('#ffc15a'),.45),duo.oa],[...at(duo.b),mix(k.body,hex('#dfe9ff'),.7),duo.ob]]:[[...at(p),k.body,1]];
+  if(duo)skyPair(c,B,R,duo.m);else{const[bx,by]=B[0];
   const gl=c.createRadialGradient(bx,by,R*.8,bx,by,R*6);gl.addColorStop(0,css(k.body,.42));gl.addColorStop(1,css(k.body,0));c.fillStyle=gl;c.fillRect(bx-R*6,by-R*6,R*12,R*12);
-  c.fillStyle=css(k.body);c.beginPath();c.arc(bx,by,R,0,7);c.fill();
+  c.fillStyle=css(k.body);c.beginPath();c.arc(bx,by,R,0,7);c.fill()}
   if(custom)return;
   const lay=f=>css(mix(k.bot,k.land,f));
   const water=()=>{const q=c.createLinearGradient(0,H,0,h);q.addColorStop(0,css(mix(k.bot,k.land,.28)));q.addColorStop(1,css(k.land));c.fillStyle=q;c.fillRect(0,H,w,h-H);
-    const above=Math.max(0,Math.min(1,(H-by)/(h*.1)+.4));
-    for(let i=0;i<26;i++){const d=i/26,y=H+3+Math.pow(d,1.5)*(h-H),ww=(R*.9+d*R*2.4)*(.5+.5*Math.abs(Math.sin(i*2.1+t*.7)));c.fillStyle=css(k.body,.5*above*(1-d));c.fillRect(bx-ww+Math.sin(i*1.7+t*.9)*8*u,y,ww*2,(1.4+d*3)*u)}
+    for(const[bx,by,col,op]of B){const above=op*Math.max(0,Math.min(1,(H-by)/(h*.1)+.4));
+    for(let i=0;i<26;i++){const d=i/26,y=H+3+Math.pow(d,1.5)*(h-H),ww=(R*.9+d*R*2.4)*(.5+.5*Math.abs(Math.sin(i*2.1+t*.7)));c.fillStyle=css(col,.5*above*(1-d));c.fillRect(bx-ww+Math.sin(i*1.7+t*.9)*8*u,y,ww*2,(1.4+d*3)*u)}}
     for(let i=0;i<34;i++){const d=(i*.618)%1,y=H+4+d*d*(h-H),x=((i*.377+t*.004*(1+d))%1.1-.05)*w;c.fillStyle=css(k.body,.10);c.fillRect(x,y,(30+90*d)*u,(1+1.6*d)*u)}};
   const X=EXTRA[id],V={c,w,h,H,u,k,t,g,lay};if(X?.back)X.back(V);
   if(id==='halong'||id==='bien'||X?.water)water();
