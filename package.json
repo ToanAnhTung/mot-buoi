@@ -14,6 +14,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
     "test": "node test/smoke.js",
     "store": "electron-builder --win appx --config cua-hang/dong-goi.js --publish never"
   },
@@ -24,7 +25,8 @@
       "main.js",
       "preload.js",
       "ui/**",
-      "build/icon.png"
+      "build/icon.png",
+      "build/thanhMenuTemplate*.png"
     ],
     "electronLanguages": [
       "vi",
@@ -40,6 +42,30 @@
         }
       ],
       "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.productivity",
+      "electronLanguages": [
+        "vi"
+      ],
+      "extendInfo": {
+        "CFBundleDevelopmentRegion": "vi"
+      },
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "artifactName": "Mot-Buoi-Mac.${ext}",
+      "title": "Một buổi"
     },
     "nsis": {
       "oneClick": true,

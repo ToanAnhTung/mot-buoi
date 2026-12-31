@@ -1,5 +1,6 @@
 const{contextBridge,ipcRenderer:r}=require('electron');
 contextBridge.exposeInMainWorld('desktop',{
+  mac:process.platform==='darwin',
   state:s=>r.send('state',s),
   cmd:m=>r.send('cmd',m),
   mini:()=>r.send('mini'),

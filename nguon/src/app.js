@@ -1,5 +1,5 @@
 'use strict';
-const DESK=window.desktop||null; // có khi chạy trong app Windows
+const DESK=window.desktop||null; // có khi chạy trong app Windows hoặc Mac
 const $=s=>document.querySelector(s);
 const P={
  tasks:'M4 6.5l1.5 1.5L8.5 5M4 13.5l1.5 1.5 3-3M4 20h4M12 6.5h8M12 13.5h8M12 20h8',sound:'M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11',notes:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',stats:'M4 20h16M7 16v-5M12 16V6M17 16v-8',scenes:'M3 19l6-9 4 5.500 2.500-3L21 19zM16.500 8a1.700 1.700 0 100-3.400 1.700 1.700 0 000 3.400',
@@ -420,7 +420,7 @@ let deskKey='';
 function desk(){if(!DESK)return;const t=T(),k=S.tasks.find(x=>x.id===S.current),c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const o={txt:lastTxt,mode:MODES[t.mode],status:t.status,up:t.mode==='up',p:Math.round(prog()*200)/200,task:k?k.title:'',btn:$('#start').textContent,ink:c('--ink'),paper:c('--paper'),sun:c('--sun')},key=JSON.stringify(o);
   if(key!==deskKey){deskKey=key;DESK.state(o)}}
-if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='away')duetAway(a);if(m==='update')toast(`Đã tải bản ${a}`,'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
+if(DESK)DESK.onCmd((m,a)=>{if(m==='toggle')toggle();if(m==='enter')enter();if(m==='away')duetAway(a);if(m==='update')toast(DESK.mac?`Có bản ${a}`:`Đã tải bản ${a}`,DESK.mac?'Tải về':'Khởi động lại',()=>{saveNow();DESK.restart()},{keep:true})});
 addEventListener('pagehide',()=>{S.seen=Date.now();saveNow()});
 
 (async()=>{
