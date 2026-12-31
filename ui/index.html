@@ -1303,14 +1303,14 @@ draw.events=init=>{const b=made.events?.b;if(!b)return;
 };
 $('#count').onclick=()=>flip('events');
 /* ---------- Duet: hai người, hai máy, một đồng hồ ---------- */
-// Địa chỉ máy chủ sau khi triển khai thư mục may-chu, ví dụ 'mot-buoi-duet.ten.workers.dev'. Để trống thì app cho tự nhập khi thử.
-const DUET_HOST='';
+// Máy chủ Duet (thư mục may-chu, trên Cloudflare). Đổi địa chỉ này thì các bản app cũ không vào được Duet nữa.
+const DUET_HOST='mot-buoi-duet.motbuoi.workers.dev',LOCAL=/^(127\.0\.0\.1|localhost)(:|$)/;
 const CHEERS=[['👏','Vỗ tay'],['💪','Cố lên'],['❤️','Thương'],['☕','Uống nước nhé'],['🎉','Ăn mừng'],['😴','Nghỉ thôi']],ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CFG=['focus','short','long','every','autoBreak','autoFocus'];
 Object.assign(D,{state:'off',ws:null,open:false,role:0,rev:0,off:0,rtt:1e9,people:[null,null],sig:'',sent:'',wait:false,past:{},away:false,lock:false,me:'',err:'',tries:0,heard:0,pinged:0,held:[]});
 const fmtCode=c=>c.slice(0,3)+'-'+c.slice(3),mate=()=>D.on?D.people[1-D.role]:null,onRest=()=>['short','long'].includes(T().mode);
 const pick=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
-function duetUrl(){let u=(DUET_HOST||S.duet.url).trim().replace(/^(https?|wss?):\/\//,'').replace(/\/.*$/,'');if(!/^[\w.-]+(:\d+)?$/.test(u))return'';return(/^(127\.0\.0\.1|localhost)(:|$)/.test(u)?'ws://':'wss://')+u}
+function duetUrl(){let u=(LOCAL.test(S.duet.url)?S.duet.url:DUET_HOST||S.duet.url).trim().replace(/^(https?|wss?):\/\//,'').replace(/\/.*$/,'');if(!/^[\w.-]+(:\d+)?$/.test(u))return'';return(LOCAL.test(u)?'ws://':'wss://')+u}
 
 /* Kết nối */
 const say=m=>{if(D.ws?.readyState===1)D.ws.send(JSON.stringify(m))};

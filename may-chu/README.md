@@ -2,14 +2,11 @@
 
 Nối hai app trong cùng một phòng. Mỗi mã mời là một phòng tối đa 2 người, phòng trống quá 24 giờ tự xóa. Chạy trên Cloudflare Workers, gói miễn phí.
 
-## Đưa lên lần đầu
+## Đang chạy ở đâu
 
-1. Tạo tài khoản miễn phí ở https://dash.cloudflare.com/sign-up
-2. Trên máy có Node.js, mở thư mục `may-chu` và chạy `npm run deploy`. Trình duyệt mở ra để bạn đăng nhập và cho phép.
-3. Chép địa chỉ hiện ra, dạng `mot-buoi-duet.<tên>.workers.dev`.
-4. Điền địa chỉ đó vào `DUET_HOST` ở đầu `nguon/src/duet.js`, rồi chạy `python3 build.py` trong thư mục `nguon`. Khi `DUET_HOST` còn trống, app hiện ô để tự nhập địa chỉ.
+`mot-buoi-duet.motbuoi.workers.dev`, Worker `mot-buoi-duet` trong tài khoản Cloudflare của chủ kho. Cloudflare theo dõi kho này: đẩy thay đổi lên nhánh đã chọn trong **Settings > Builds > Production branch** là máy chủ tự cập nhật. Thư mục gốc là `/may-chu`.
 
-Sửa máy chủ thì chạy lại `npm run deploy`.
+Địa chỉ nằm ở `DUET_HOST` đầu `nguon/src/duet.js`. Đừng đổi tên Worker hay tên miền, nếu đổi thì các bản app đã phát hành không vào được Duet.
 
 ## Thử trên máy mình
 
