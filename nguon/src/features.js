@@ -34,7 +34,7 @@ function intro(){
       const ch=h('div',{class:'chips'},[15,25,45,60].map(n=>h('button',{class:'chip','aria-pressed':String(min===n),onclick:e=>{min=n;[...ch.children].forEach(x=>x.setAttribute('aria-pressed',String(x===e.currentTarget)))}},n+' phút')));
       fill(box,h('h2',{},'Bạn muốn làm xong việc gì?'),h('p',{class:'soft'},'Chọn một việc thôi. Những việc khác thêm sau trong bảng Nhiệm vụ.'),q,h('h3',{},'Tập trung trong bao lâu'),ch,nav('Tiếp tục'));q.focus()}
     if(step===2)fill(box,h('h2',{},'Sẵn sàng'),h('p',{class:'soft'},`${(task.trim()&&parse(task.trim(),true)?.title)||'Chưa chọn việc'}, ${min} phút, ${S.scene==='custom'?'ảnh của bạn':SCENES[S.scene].name}.`),
-      h('ul',{class:'tips'},[['play','Bấm phím cách để chạy hoặc tạm dừng'],['settings','Kéo lên xuống trên con số để đổi phút'],['sound','Mở Âm thanh để thêm tiếng mưa, tiếng sóng'],...(DESK?[['pip','Đóng cửa sổ khi đang chạy thì app thu xuống khay, không mất phiên']]:[])].map(([i,t])=>h('li',{},icon(i),t))),nav('Bắt đầu',()=>end(true)));
+      h('ul',{class:'tips'},[['play','Bấm phím cách để chạy hoặc tạm dừng'],['settings','Kéo lên xuống trên con số để đổi phút'],['sound','Mở Âm thanh để thêm tiếng mưa, tiếng sóng'],...(DESK?[['pip',DESK.mac?'Đóng cửa sổ thì đồng hồ vẫn chạy trên thanh menu, không mất phiên':'Đóng cửa sổ khi đang chạy thì app thu xuống khay, không mất phiên']]:[])].map(([i,t])=>h('li',{},icon(i),t))),nav('Bắt đầu',()=>end(true)));
     anim(box,[{opacity:0,transform:'translateX(14px)'},{opacity:1,transform:'none'}],220);
   }
   show();

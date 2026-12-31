@@ -2,6 +2,8 @@ node_modules/
 dist/
 *.png
 !build/icon.png
+!build/icon-mac.png
+!build/thanhMenuTemplate*.png
 nguon/mot-buoi.html
 !build/appx/*.png
 !cua-hang/anh/*.png

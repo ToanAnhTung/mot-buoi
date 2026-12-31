@@ -14,6 +14,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --config build/mac/dong-goi.js --publish never",
     "test": "node test/smoke.js",
     "store": "electron-builder --win appx --config cua-hang/dong-goi.js --publish never"
   },
@@ -24,7 +25,8 @@
       "main.js",
       "preload.js",
       "ui/**",
-      "build/icon.png"
+      "build/icon.png",
+      "build/thanhMenuTemplate*.png"
     ],
     "electronLanguages": [
       "vi",

@@ -18,7 +18,15 @@ const{_electron}=require('playwright-core'),os=require('os'),fs=require('fs'),pa
   await m.click('#go');await w.waitForTimeout(500);
   await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.getTitle()!=='Một buổi'||x.getBounds().width>400).close());await w.waitForTimeout(500);
   const vis=await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().filter(x=>x.getBounds().width>400).map(x=>x.isVisible()));console.log('close-to-tray',vis);assert.deepEqual(vis,[false]);
+  if(process.platform==='darwin'){ // Mac: Dock mở lại cửa sổ, menu có Dán, ngôn ngữ Việt, đóng lúc toàn màn hình thì thoát ra rồi ẩn
+    const big=f=>a.evaluate(({app,BrowserWindow},f)=>{const w=BrowserWindow.getAllWindows().find(x=>x.getBounds().width>400);if(f==='activate')app.emit('activate');else if(f)w[f](f==='setFullScreen'?true:undefined);return[w.isVisible(),w.isFullScreen()]},f);
+    await big('activate');await w.waitForTimeout(800);assert.deepEqual(await big(),[true,false]);
+    try{require('child_process').execFileSync('screencapture',['-x','man-hinh.png'])}catch(e){console.log('không chụp được màn hình',e.message)}
+    await big('setFullScreen');await w.waitForTimeout(3000);console.log('fullscreen',await big());await big('close');await w.waitForTimeout(3000);assert.deepEqual(await big(),[false,false]);
+    const roles=await a.evaluate(({Menu})=>Menu.getApplicationMenu().items.flatMap(i=>i.submenu.items.map(x=>x.role)));for(const r of['paste','copy','quit','close'])assert.ok(roles.includes(r),'thiếu '+r);
+    console.log('mac',process.arch,await w.evaluate(()=>[navigator.language,DESK.mac]));assert.match(await w.evaluate(()=>navigator.language),/^vi/)}
   await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.getBounds().width>400).show());
+  await w.mouse.move(600,400);await w.mouse.move(640,420); // nút tự ẩn khi đồng hồ chạy, nhích chuột cho hiện lại
   await w.click('#dock [data-p=sound]');await w.click('text=Cắm trại');await w.waitForTimeout(2500);assert.ok(await w.evaluate(()=>!!bus.fire.src));
   await w.evaluate(()=>{S.timer.at-=S.timer.left-600});await w.waitForTimeout(2000);assert.ok(await w.isVisible('dialog.fin'));await w.keyboard.press('Escape');await w.waitForTimeout(400);
   await w.evaluate(()=>showWeek(0));await w.waitForTimeout(1200);await w.click('text=Sao chép ảnh');await w.waitForTimeout(1200);console.log('week',await w.evaluate(()=>[!!document.querySelector('.card canvas'),document.querySelector('.dlg-foot').innerText]));await w.keyboard.press('Escape');await w.waitForTimeout(400);
